@@ -6,11 +6,12 @@
 
 **Beacon Bay** is an original pinball table set in a northern harbour at night: two flippers, three
 buoy pop bumpers, two slingshots, the Beacon and Whale ramps, the Gull orbit with its spinner,
-T-I-D-E rollover lanes, L-A-M-P drop targets, a kickback, outlanes and a centre drain, seen at a
-tilt as from the front of the cabinet. Light the lamp, lock two lanterns on the Beacon ramp and ride
+T-I-D-E rollover lanes, L-A-M-P drop targets, a kickback, outlanes and a centre drain, in 3D:
+the table is drawn with WebGL by the game's own small renderer, as seen standing at the cabinet. Light the lamp, lock two lanterns on the Beacon ramp and ride
 Storm Multiball for jackpots. It runs in a desktop browser
-from plain files, with no library, no build step and no network request; the art is drawn and
-the sound is synthesised by the game's own code.
+from plain files, with no library, no build step and no network request; the models, the art and
+the sound are all made by the game's own code. Without WebGL (or with `?view=2d`) it draws the same
+table in a painted 2D perspective instead.
 
 ## Run it
 
@@ -68,13 +69,15 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus, kickback, tilt |
 | `missions.js` | the four Harbor Missions and the AURORA wizard mode |
 | `game.js` | the flow of a game: plunge, play, nudge and tilt, kickback, drain, ball save, bonus count, game over |
-| `render-table.js` | paints one frame of the playfield, flat in table units |
+| `render-table.js` | paints one frame of the playfield, flat in table units (the 3D view's playfield texture) |
 | `playfield-art.js` | the art that never changes: sky, sea, compass, apron, labels, rails |
 | `inserts.js` | the insert lights: lamps, shot arrows, the AURORA insert |
 | `toys.js` | what stands up off the playfield: bumpers, slingshots, flippers, ball, plunger, Storm Lantern |
 | `ramp-art.js` | the ramps standing off the playfield: shadow, posts, plastic climb, chrome wireform |
 | `palette.js` | the colours and shared drawing helpers |
-| `camera.js` | lays the flat playfield onto the screen in perspective, as seen standing at the cabinet |
+| `table3d.js` | the 3D table: models built from the table geometry, lit and drawn each frame in WebGL |
+| `gl/renderer.js`, `gl/meshes.js`, `gl/mat4.js` | the small WebGL renderer: shader and lights, geometry builders, matrix maths |
+| `camera.js` | the 2D view's perspective, used when WebGL is not available |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
 | `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
 

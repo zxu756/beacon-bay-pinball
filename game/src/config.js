@@ -13,7 +13,14 @@ export const TABLE = { width: 560, height: 980 };
  * farther the top is than the flippers (0.5: the top lanes look two thirds as large), the extra
  * width of a table seen at a tilt, the offscreen canvas resolution and the band height it draws in.
  */
-export const TILT = { top: 8, screenHeight: 776, centerX: 476, depth: 0.5, stretch: 1.6, resolution: 1.6, band: 2 };
+export const TILT = { top: 8, screenHeight: 776, centerX: 476, depth: 0.5, stretch: 1.6, resolution: 2, band: 2 };
+
+/**
+ * The 3D view (table3d.js): the lens, where the player's eye is and what it looks at, in table
+ * units centred on the playfield (x right, y up, z toward the player), and the lens shift that
+ * puts the table left of the score panel.
+ */
+export const VIEW3D = { fov: 31, eye: [0, 930, 1080], target: [0, 0, 60], shiftX: -0.27, shiftY: 0 };
 
 export const PHYSICS = {
   /** One physics sub-step: small enough that the fastest ball moves less than half its radius. */

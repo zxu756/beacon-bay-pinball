@@ -15,9 +15,11 @@ import { RAMP_LIFT, drawRamp, liftedOnRamp } from './ramp-art.js';
 
 /**
  * Draw the whole playfield for this frame. `game` carries balls, flippers, rules (lights and flashes),
- * the plunger pull and the time, so the lights can blink.
+ * the plunger pull and the time, so the lights can blink. With `flat`, only what lies on the
+ * playfield is painted, with the shadows of what stands on it: the 3D view (table3d.js) uses
+ * this as the playfield's texture and builds the bumpers, slingshots, flippers, ramps and ball itself.
  */
-export function drawTable(ctx, game) {
+export function drawTable(ctx, game, flat = false) {
   if (!staticArt) staticArt = paintStaticArt();
   const { rules, balls, flippers, time } = game;
   const flashes = rules.flashes;
@@ -63,7 +65,7 @@ export function drawTable(ctx, game) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
     lamp(ctx, 256 + Math.cos(a) * 72, 652 + Math.sin(a) * 72, 13, COLORS.aurora, rules.bonusX >= i, `${i}X`);
   }
-  drawStormLantern(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
+  if (!flat) drawStormLantern(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
   ctx.fillStyle = 'rgba(230,240,255,0.9)';
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.fillText('STORM', 256, 690);
@@ -99,31 +101,34 @@ export function drawTable(ctx, game) {
   drawGeneralIllumination(ctx);
 
   // posts, slings, bumpers
-  for (const x of LANE_POSTS) {
-    // a lane guide: a rubber-wrapped wall with a chrome cap at each end
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(0,0,10,0.45)';
-    ctx.lineWidth = 11;
-    path(ctx, [[x + 4, LANE_TOP + 6], [x + 4, LANE_BOTTOM + 6]]);
-    ctx.stroke();
-    ctx.strokeStyle = '#7a1d2a';
-    ctx.lineWidth = 11;
-    path(ctx, [[x, LANE_TOP], [x, LANE_BOTTOM]]);
-    ctx.stroke();
-    ctx.strokeStyle = COLORS.coral;
-    ctx.lineWidth = 7;
-    path(ctx, [[x - 1, LANE_TOP - 2], [x - 1, LANE_BOTTOM - 2]]);
-    ctx.stroke();
-    for (const y of [LANE_TOP - 2, LANE_BOTTOM - 2]) {
-      ctx.fillStyle = '#e8eef8';
-      ctx.beginPath();
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+  if (flat) drawContactShadows(ctx, game);
+  else {
+    for (const x of LANE_POSTS) {
+      // a lane guide: a rubber-wrapped wall with a chrome cap at each end
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0,0,10,0.45)';
+      ctx.lineWidth = 11;
+      path(ctx, [[x + 4, LANE_TOP + 6], [x + 4, LANE_BOTTOM + 6]]);
+      ctx.stroke();
+      ctx.strokeStyle = '#7a1d2a';
+      ctx.lineWidth = 11;
+      path(ctx, [[x, LANE_TOP], [x, LANE_BOTTOM]]);
+      ctx.stroke();
+      ctx.strokeStyle = COLORS.coral;
+      ctx.lineWidth = 7;
+      path(ctx, [[x - 1, LANE_TOP - 2], [x - 1, LANE_BOTTOM - 2]]);
+      ctx.stroke();
+      for (const y of [LANE_TOP - 2, LANE_BOTTOM - 2]) {
+        ctx.fillStyle = '#e8eef8';
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    drawSlingshot(ctx, SLING_LEFT, !!flashes['sling-left']);
+    drawSlingshot(ctx, SLING_RIGHT, !!flashes['sling-right']);
+    for (let i = 0; i < BUMPERS.length; i += 1) drawBumper(ctx, BUMPERS[i], !!flashes[`bumper${i}`], i);
   }
-  drawSlingshot(ctx, SLING_LEFT, !!flashes['sling-left']);
-  drawSlingshot(ctx, SLING_RIGHT, !!flashes['sling-right']);
-  for (let i = 0; i < BUMPERS.length; i += 1) drawBumper(ctx, BUMPERS[i], !!flashes[`bumper${i}`], i);
 
   // drop targets: up they are tall gold plates, down they are slots in the playfield
   for (let i = 0; i < DROP_TARGETS.length; i += 1) {
@@ -131,7 +136,7 @@ export function drawTable(ctx, game) {
     if (rules.targetsDown[i]) {
       ctx.fillStyle = '#05080f';
       ctx.fillRect(t.x - t.half, t.y - 3, t.half * 2, 6);
-    } else {
+    } else if (!flat) {
       // an upright plate: its face toward the player, its top edge catching the light
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.fillRect(t.x - t.half + 3, t.y + 2, t.half * 2 - 2, 8);
@@ -163,8 +168,10 @@ export function drawTable(ctx, game) {
   ctx.restore();
 
   drawPlunger(ctx, game.plungerPull);
-  for (const f of flippers) drawFlipper(ctx, f);
-  for (const ball of balls) if (ball.live && !ball.ride) drawBall(ctx, ball);
+  if (!flat) {
+    for (const f of flippers) drawFlipper(ctx, f);
+    for (const ball of balls) if (ball.live && !ball.ride) drawBall(ctx, ball);
+  }
 
   // ramp entrances: a plastic plate with chevrons pointing up the ramp
   for (const ramp of RAMPS) {
@@ -190,11 +197,11 @@ export function drawTable(ctx, game) {
   // ramps go over the playfield, and the balls riding them over the ramps
   for (const ramp of RAMPS) {
     const riding = balls.some((b) => b.live && b.ride && b.ride.ramp === ramp);
-    drawRamp(ctx, ramp, riding || !!flashes[ramp.id], ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora);
+    if (!flat) drawRamp(ctx, ramp, riding || !!flashes[ramp.id], ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora);
     ctx.save();
     ctx.fillStyle = 'rgba(10,20,45,0.85)';
-    const at = pointOnRamp(ramp, 62);
-    const label = { x: at.x, y: at.y - at.height * RAMP_LIFT };
+    const at = pointOnRamp(ramp, flat ? 96 : 62);
+    const label = { x: at.x + (flat ? (ramp.id === 'beacon' ? 30 : -30) : 0), y: flat ? at.y : at.y - at.height * RAMP_LIFT };
     ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -209,9 +216,9 @@ export function drawTable(ctx, game) {
     ctx.restore();
   }
   // the toys standing at the top of each ramp: the lighthouse and the whale
-  drawLighthouse(ctx, LIGHTHOUSE.x, LIGHTHOUSE.y, 0.72);
+  if (!flat) drawLighthouse(ctx, LIGHTHOUSE.x, LIGHTHOUSE.y, 0.72);
   drawWhale(ctx, WHALE.x, WHALE.y, 0.62);
-  for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, { ...ball, ...liftedOnRamp(ball) }, ball.ride.height);
+  if (!flat) for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, { ...ball, ...liftedOnRamp(ball) }, ball.ride.height);
 
   // the playfield's edges fall into shadow under the cabinet walls
   const vignette = ctx.createRadialGradient(256, 560, 220, 256, 560, 720);
@@ -268,6 +275,36 @@ function drawGeneralIllumination(ctx) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * For the 3D view: the soft shadows the standing toys cast on the playfield, painted into its
+ * texture under the models. The light comes from above and a little toward the player.
+ */
+function drawContactShadows(ctx, game) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,12,0.42)';
+  const blob = (x, y, rx, ry) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  for (const b of BUMPERS) blob(b.x + 6, b.y + 10, b.r + 6, b.r + 2);
+  blob(262, 672, 26, 20);
+  for (const sling of [SLING_LEFT, SLING_RIGHT]) {
+    path(ctx, sling.map(([x, y]) => [x + 5, y + 8]));
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (const x of LANE_POSTS) {
+    ctx.fillRect(x - 3, LANE_TOP + 4, 10, LANE_BOTTOM - LANE_TOP + 6);
+  }
+  for (const ball of game.balls) {
+    if (!ball.live) continue;
+    const lift = ball.ride ? ball.ride.height * RAMP_LIFT : 0;
+    blob(ball.x + 4 + lift * 0.3, ball.y + 6 + lift * 0.4, ball.r * (1 + lift / 60), ball.r * 0.8 * (1 + lift / 60));
   }
   ctx.restore();
 }
