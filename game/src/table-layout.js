@@ -1,25 +1,23 @@
-// The Beacon Bay playfield as geometry: rails, rubbers, posts, pop bumpers, slingshots, drop targets,
-// rollover lanes, the spinner, the two ramps, the orbit and the flipper pivots. Coordinates are
-// table units, x right and y down the table toward the drain. Physics collides with this; the
-// renderer paints it, so what you see is exactly what the ball hits.
+// The playfield geometry (x right, y toward the drain): physics hits it, renderers draw it.
 import { PHYSICS } from './config.js';
 
-/** Every fixed collision piece of the table, built once. Drop targets and flippers move, so they live elsewhere. */
+/** Every fixed collision piece; drop targets and flippers move, so they live elsewhere. */
 export function buildRails() {
   const pieces = [
-    ...rail(topArc(), 2, 'rail'),
-    ...rail(OUTER_LEFT, 2, 'rail'),
-    ...rail(ORBIT_GUIDE, 5, 'rail'),
-    ...rail(SHOOTER_OUTER, 2, 'rail'),
-    ...rail(SHOOTER_DIVIDER, 3, 'rail'),
-    ...rail(SHOOTER_FLOOR, 2, 'rail'),
-    ...rail(INLANE_LEFT, 4, 'rail'),
-    ...rail(INLANE_RIGHT, 4, 'rail'),
-    ...rail([SLING_LEFT[0], SLING_LEFT[1], SLING_LEFT[2]], 4, 'rubber'),
-    ...rail([SLING_RIGHT[0], SLING_RIGHT[1], SLING_RIGHT[2]], 4, 'rubber'),
+    ...rail(topArc(), 2, 'rail', 26, [280, 270]),
+    ...rail(OUTER_LEFT, 2, 'rail', 26, [256, 600]),
+    ...rail(ORBIT_GUIDE, 5, 'rail', 16),
+    ...rail(SHOOTER_OUTER, 2, 'rail', 26, [256, 600]),
+    ...rail(SHOOTER_DIVIDER, 3, 'rail', 16),
+    ...rail(SHOOTER_FLOOR, 2, 'rail', 16, [516, 900]),
+    ...rail(INLANE_LEFT, 4, 'rail', 16),
+    ...rail(INLANE_RIGHT, 4, 'rail', 16),
+    ...rail([SLING_LEFT[0], SLING_LEFT[1], SLING_LEFT[2]], 4, 'rubber', 13, null, 'sling'),
+    ...rail([SLING_RIGHT[0], SLING_RIGHT[1], SLING_RIGHT[2]], 4, 'rubber', 13, null, 'sling'),
   ];
-  for (const ramp of RAMPS) for (const [a, b] of ramp.walls) pieces.push(...rail([a, b], 4, 'rail'));
-  for (const x of LANE_POSTS) pieces.push(...rail([[x, LANE_TOP], [x, LANE_BOTTOM]], 5, 'rubber'));
+  // a ramp's first wall, under its plastic, stands lower
+  for (const ramp of RAMPS) ramp.walls.forEach(([a, b], i) => pieces.push(...rail([a, b], 4, 'rail', i === 0 ? 12 : 20, null, 'ramp')));
+  for (const x of LANE_POSTS) pieces.push(...rail([[x, LANE_TOP], [x, LANE_BOTTOM]], 5, 'rubber', 18));
   const gate = SHOOTER.gate;
   pieces.push({ ax: gate.ax, ay: gate.ay, bx: gate.bx, by: gate.by, radius: 2, kind: 'gate', bounce: 0.2, passIfMovingUp: true });
   return pieces;
@@ -30,13 +28,13 @@ export const CENTER_X = 256;
 
 const mirror = (points) => points.map(([x, y]) => [2 * CENTER_X - x, y]);
 
-/** A chain of capsules through the points: one collision piece per straight run. */
-function rail(points, radius, kind) {
+/** Capsules along the points, one per run; the 3D view draws each as itself, `height` tall. */
+function rail(points, radius, kind, height, inside = null, part = null) {
   const pieces = [];
   for (let i = 0; i + 1 < points.length; i += 1) {
     const [ax, ay] = points[i];
     const [bx, by] = points[i + 1];
-    pieces.push({ ax, ay, bx, by, radius, kind, bounce: kind === 'rubber' ? PHYSICS.rubberBounce : PHYSICS.railBounce });
+    pieces.push({ ax, ay, bx, by, radius, kind, height, inside, part, bounce: kind === 'rubber' ? PHYSICS.rubberBounce : PHYSICS.railBounce });
   }
   return pieces;
 }
@@ -122,5 +120,13 @@ export const SLING_FACES = [
   { side: 'left', ax: SLING_LEFT[0][0], ay: SLING_LEFT[0][1], bx: SLING_LEFT[2][0], by: SLING_LEFT[2][1] },
   { side: 'right', ax: SLING_RIGHT[0][0], ay: SLING_RIGHT[0][1], bx: SLING_RIGHT[2][0], by: SLING_RIGHT[2][1] },
 ];
+
+/** Toys stand only where no ball goes: the lighthouse outside the arch, the boat and lamps on the apron. */
+export const SCENERY = {
+  lighthouse: { x: 42, y: 92, r: 16, top: 88 },
+  apron: { x0: 24, x1: 489, y0: 935, y1: 1003, top: 24 },
+  boat: { x: 96, y: 970 },
+  lamps: [394, 420, 446].map((x) => ({ x, y: 966 })),
+};
 
 export { topArc };

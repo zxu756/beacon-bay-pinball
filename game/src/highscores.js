@@ -1,6 +1,4 @@
-// The high-score table, kept in this browser's localStorage. A fresh cabinet starts with the
-// harbour crew's scores to chase, set from what a strong game scores (missions, multiball and
-// AURORA reach 20 to 30 million); storage that is off (a private window) keeps them for the visit.
+// High scores in localStorage; a fresh cabinet starts with the harbour crew's scores to chase.
 import { BEST_KEY } from './config.js';
 
 export function loadHighScores() {

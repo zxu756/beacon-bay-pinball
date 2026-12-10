@@ -1,11 +1,4 @@
-// Harbor Missions: timed goals started by shooting the Gull orbit, one after another, each with its
-// own shot to master. Finish all four and the orbit lights AURORA, the wizard mode, where every
-// ramp and orbit scores big while the sky lights up.
-//  - FOG BANK: a hurry-up that counts down from 300,000; collect it at either ramp.
-//  - NIGHT FERRY: three ramps, alternating Beacon and Whale.
-//  - WHALE SONG: three more Gull orbits.
-//  - GALE WARNING: 10 bumper hits, each worth 5,000 while it runs.
-// rules.js calls these hooks; `fx` carries its award, callout and flash helpers.
+// Harbor Missions: four timed goals, each started by the Gull orbit; all four light AURORA, the wizard mode.
 
 export const MISSIONS = [
   { id: 'fog', letter: 'F', name: 'FOG BANK', seconds: 25, goal: 1, value: 300000, task: 'COLLECT AT EITHER RAMP' },

@@ -1,4 +1,4 @@
-// The 2D view's standing toys: slingshots, bumpers, flippers, ball, plunger, Storm Lantern, lighthouse, whale.
+// The 2D view's toys: slingshots, bumpers, flippers, ball, plunger, lantern, lighthouse, whale.
 import { FLIPPER } from './config.js';
 import { SHOOTER } from './table-layout.js';
 import { flipperLift, flipperTip } from './flippers.js';
@@ -298,10 +298,7 @@ export function drawWhale(ctx, x, y, s) {
   ctx.restore();
 }
 
-/**
- * The Storm Lantern in the middle of the table: a brass base and a glass dome standing off the
- * compass, glowing violet while Storm Multiball runs and when it flashes.
- */
+/** The 2D view's Storm Lantern: brass base and glass dome, glowing violet in Storm Multiball. */
 export function drawStormLantern(ctx, x, y, lit, time) {
   const top = y - 22;
   ctx.save();

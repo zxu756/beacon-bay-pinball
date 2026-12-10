@@ -1,7 +1,4 @@
-// The rules: what every switch scores and lights. T-I-D-E lanes raise the bonus multiplier and the harbour
-// post; L-A-M-P targets light LOCK; two lanterns start Storm Multiball, whose jackpots grow with the bumpers;
-// ramps and the orbit chain combos; the orbit starts the Harbor Missions (missions.js) and AURORA; the skill
-// shot, extra ball, kickback and tilt live here too.
+// The rules: what every switch scores and lights.
 import { RULES } from './config.js';
 import { DROP_TARGETS, RAMPS, TOP_LANES } from './table-layout.js';
 import { missionShot, startMissionAtOrbit, tickMission } from './missions.js';
@@ -49,10 +46,7 @@ export function createRules() {
   };
 }
 
-/**
- * Score one switch event from the physics. Returns how many new balls the event adds (multiball),
- * so the game can plunge them.
- */
+/** Score one switch event; returns how many new balls it adds (multiball). */
 export function scoreEvent(rules, type, detail) {
   const ball = detail.ball;
   if (rules.tilted) return 0;
@@ -116,7 +110,7 @@ function award(rules, points, x, y, label) {
   rules.score += points;
   // only scores worth reading float up: small switch points would only hide the shots
   if (x === undefined || (points < 10000 && label === undefined)) return;
-  // a popup landing on a fresh one stacks above it, so two scores never print over each other
+  // a popup on a fresh one stacks above it
   let top = y;
   for (let pass = 0; pass < 3; pass += 1) {
     for (const p of rules.popups) {
@@ -130,10 +124,7 @@ function award(rules, points, x, y, label) {
 /** Call-outs that cut in at once: the moments a player must not miss. */
 const URGENT = new Set(['STORM MULTIBALL', 'JACKPOT', 'SUPER JACKPOT', 'EXTRA BALL', 'TILT', 'DANGER', 'BALL SAVED', 'SKILL SHOT']);
 
-/**
- * A message for the score display, shown for `seconds`. Urgent ones replace whatever is showing;
- * the rest queue, at most three deep, so the display never runs behind the game.
- */
+/** A message for the display for `seconds`: urgent ones cut in, others queue at most three deep. */
 export function callout(rules, title, detail = '', seconds = 2.2, tone = 'gold') {
   const message = { title, detail, seconds, age: 0, tone };
   if (URGENT.has(title)) {
@@ -335,10 +326,7 @@ export function bonusLines(rules) {
   return { lines, base, multiplier: rules.bonusX, total: rules.tilted ? 0 : base * rules.bonusX };
 }
 
-/**
- * A nudge swings the tilt bob; it settles back over time. A swing past the limit is a warning,
- * and the third warning tilts the ball: flippers dead, no more scoring, no bonus.
- */
+/** A nudge swings the tilt bob; past the limit is a warning, and the third tilts the ball. */
 export function nudgeTiltBob(rules) {
   rules.tiltBob += 1;
   if (rules.tiltBob < RULES.tiltLimit) return false;

@@ -1,13 +1,9 @@
-// Ball physics: gravity down the tilted table in 1/480 s sub-steps; every contact (rails, bumpers,
-// slingshots, targets, flippers, other balls) is a push out and a bounce. No dice: same inputs, same ball.
+// Ball physics in 1/480 s sub-steps: every contact is a push out and a bounce. Same inputs, same ball.
 import { FLIPPER, PHYSICS, RAMP } from './config.js';
 import { BUMPERS, DROP_TARGETS, HARBOUR_POST, INLANES, ORBIT_SENSOR, OUTLANES, RAMPS, SLING_FACES, SPINNER, TOP_LANES } from './table-layout.js';
 import { flipperTip } from './flippers.js';
 
-/**
- * Advance every ball on the table by one sub-step of `h` seconds and resolve its contacts.
- * `world` holds rails, flippers, the drop-target states and the bumper flash timers.
- */
+/** Advance every ball one sub-step of `h` seconds and resolve its contacts against `world`. */
 export function stepBalls(world, h, emit) {
   const balls = world.balls;
   for (const ball of balls) {
@@ -86,11 +82,7 @@ function nearestT(px, py, ax, ay, bx, by) {
   return Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
 }
 
-/**
- * Resolve the ball against a round surface at (cx, cy) of `radius`, moving at (svx, svy): push it out
- * along the normal and reflect the closing speed with `bounce`, trimming the sliding speed a little.
- * Fills `hit` with the closing speed and normal; returns false when they do not touch.
- */
+/** Push the ball out of a round surface and reflect its closing speed with `bounce`; fills `hit`. */
 function resolveContact(ball, cx, cy, radius, bounce, svx = 0, svy = 0) {
   let dx = ball.x - cx;
   let dy = ball.y - cy;
@@ -132,7 +124,7 @@ function kick(ball, speed) {
   }
 }
 
-/** Ball against a flipper: a tapered capsule whose surface moves with the swing, so a snap throws the ball. */
+/** Ball against a flipper: a tapered capsule moving with the swing. */
 function collideFlipper(ball, f) {
   const tip = flipperTip(f);
   const t = nearestT(ball.x, ball.y, f.px, f.py, tip.x, tip.y);
@@ -176,7 +168,7 @@ function sense(ball, id, inside, emit, detail) {
   } else if (!inside) ball.touching.delete(id);
 }
 
-/** Sensors the ball can roll over: top lanes, inlanes, outlanes, the spinner, the orbit and the ramp mouths. */
+/** Rollover sensors: lanes, inlanes, outlanes, spinner, orbit, ramp mouths. */
 function senseSwitches(ball, world, emit) {
   for (let i = 0; i < TOP_LANES.length; i += 1) {
     const lane = TOP_LANES[i];

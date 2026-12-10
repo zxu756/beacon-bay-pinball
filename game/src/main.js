@@ -1,4 +1,4 @@
-// Boot and the loop: input, fixed 1/120 s ticks, then paint (3D table when WebGL is there, else 2D).
+// Boot and the loop: input, 1/120 s ticks, paint (3D with WebGL, else 2D).
 import { VIEW } from './config.js';
 import { createInput } from './input.js';
 import { createGame, TICK, tickGame } from './game.js';

@@ -75,7 +75,7 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `toys.js` | what stands up off the playfield: bumpers, slingshots, flippers, ball, plunger, Storm Lantern |
 | `ramp-art.js` | the ramps standing off the playfield: shadow, posts, plastic climb, chrome wireform |
 | `palette.js` | the colours and shared drawing helpers |
-| `table3d.js` | the 3D table: models built from the table geometry, lit and drawn each frame in WebGL |
+| `table3d.js` | the 3D table: every wall drawn as the exact capsule the ball hits, ramps on brackets standing on the walls, toys only where no ball goes |
 | `gl/renderer.js`, `gl/meshes.js`, `gl/mat4.js` | the small WebGL renderer: shader and lights, geometry builders, matrix maths |
 | `camera.js` | the 2D view's perspective, used when WebGL is not available |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
@@ -84,6 +84,9 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 `tools/judge-view.py` builds an approximation of the judge's view of a dossier (the contact sheet
 and a short outline) for local mock judging. `tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;
 `tools/trap-finder.mjs` drops balls across the whole table to prove none can get stuck.
+`tools/clip-check.mjs` plays many games, records every spot a ball reaches, and checks that no 3D
+part (toy, ramp plastic, wireform, bracket) cuts into a ball there, nor into a ball riding a ramp;
+`tools/inspect-3d.js` takes sharp close-ups of the 3D table with balls placed on the ramps.
 
 ## Screenshots
 

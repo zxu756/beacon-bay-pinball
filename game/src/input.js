@@ -1,5 +1,4 @@
-// Keyboard and mouse: Z / / (or left / right click) flip, hold Space to plunge, X C V nudge, P pause, M mute.
-// Presses are counted, so a tap inside one frame still flips.
+// Keyboard and mouse: Z / / or clicks flip, Space plunges, X C V nudge, P pause, M mute; taps are counted.
 
 export function createInput(target) {
   const keys = { left: false, right: false, plunge: false };

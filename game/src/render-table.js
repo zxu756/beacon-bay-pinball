@@ -1,7 +1,7 @@
 // Paints one frame of the playfield, flat in table units: art, inserts, toys, ramps, ball, popups.
 import { TABLE } from './config.js';
 import { TABLE_RESOLUTION } from './camera.js';
-import { BUMPERS, DROP_TARGETS, INLANES, LANE_BOTTOM, LANE_POSTS, LANE_TOP, OUTLANES, RAMPS, SLING_LEFT, SLING_RIGHT, SPINNER, TOP_LANES } from './table-layout.js';
+import { BUMPERS, DROP_TARGETS, INLANES, LANE_BOTTOM, LANE_POSTS, LANE_TOP, OUTLANES, RAMPS, SCENERY, SLING_LEFT, SLING_RIGHT, SPINNER, TOP_LANES } from './table-layout.js';
 import { pointOnRamp } from './ramps.js';
 import { MISSIONS } from './missions.js';
 import { COLORS, path } from './palette.js';
@@ -10,12 +10,7 @@ import { paintStaticArt } from './playfield-art.js';
 import { drawBall, drawBumper, drawFlipper, drawLighthouse, drawPlunger, drawSlingshot, drawStormLantern, drawWhale } from './toys.js';
 import { RAMP_LIFT, drawRamp, liftedOnRamp } from './ramp-art.js';
 
-/**
- * Draw the whole playfield for this frame. `game` carries balls, flippers, rules (lights and flashes),
- * the plunger pull and the time, so the lights can blink. With `flat`, only what lies on the
- * playfield is painted, with the shadows of what stands on it: the 3D view (table3d.js) uses
- * this as the playfield's texture and builds the bumpers, slingshots, flippers, ramps and ball itself.
- */
+/** Paint the playfield for this frame; with `flat`, only what lies on it (the 3D view's texture). */
 export function drawTable(ctx, game, flat = false) {
   if (!staticArt) staticArt = paintStaticArt();
   const { rules, balls, flippers, time } = game;
@@ -29,7 +24,9 @@ export function drawTable(ctx, game, flat = false) {
   // the lighthouse beam sweeps while the game runs
   ctx.save();
   const beam = Math.sin(time * 0.8) * 0.9 + 0.2;
-  ctx.translate(LIGHTHOUSE.x, LIGHTHOUSE.y - 38);
+  // in 3D the beam starts at the modelled lighthouse
+  if (flat) ctx.translate(SCENERY.lighthouse.x, SCENERY.lighthouse.y);
+  else ctx.translate(LIGHTHOUSE.x, LIGHTHOUSE.y - 38);
   ctx.rotate(beam);
   const bg = ctx.createLinearGradient(0, 0, 260, 0);
   bg.addColorStop(0, 'rgba(255,230,140,0.38)');
@@ -53,8 +50,7 @@ export function drawTable(ctx, game, flat = false) {
   arrowInsert(ctx, 100, 578, -0.32, rules.lockLit ? COLORS.gold : COLORS.aurora, beaconHot ? blink : comboHot || flashes.beacon > 0, rules.multiball && rules.jackpotRamp === 'beacon' ? (rules.superLit ? 'SUPER' : 'JACKPOT') : rules.lockLit ? 'LOCK' : 'BEACON');
   arrowInsert(ctx, 50, 655, -0.5, COLORS.gold, rules.extraBallLit || auroraReady ? blink : orbitReady || comboHot || flashes.orbit > 0, orbitLabel);
   arrowInsert(ctx, 452, 578, 0.12, COLORS.auroraBlue, whaleHot ? blink : comboHot || flashes.whale > 0, whaleHot ? (rules.superLit ? 'SUPER' : 'JACKPOT') : 'WHALE');
-  // lanterns locked toward storm multiball
-  // the two lanterns sit in the compass's lower rim, under the Storm Lantern they feed
+  // the two locked lanterns, in the compass's lower rim
   for (let i = 0; i < 2; i += 1) lamp(ctx, 238 + i * 36, 724, 11, COLORS.gold, rules.locked > i || (rules.multiball && blink), String(i + 1));
   ctx.textAlign = 'center';
   // bonus multiplier lights around the compass
@@ -62,7 +58,8 @@ export function drawTable(ctx, game, flat = false) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
     lamp(ctx, 256 + Math.cos(a) * 72, 652 + Math.sin(a) * 72, 13, COLORS.aurora, rules.bonusX >= i, `${i}X`);
   }
-  if (!flat) drawStormLantern(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
+  if (flat) drawLanternInsert(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
+  else drawStormLantern(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
   ctx.fillStyle = 'rgba(230,240,255,0.9)';
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.fillText('STORM', 256, 690);
@@ -247,18 +244,6 @@ export function drawTable(ctx, game, flat = false) {
 const LIGHTHOUSE = { x: 92, y: 196 };
 const WHALE = { x: 462, y: 214 };
 
-
-
-
-
-
-
-
-
-
-
-
-
 let staticArt = null;
 
 /** Warm pools of light from the lamps under the playfield: behind each slingshot and the bumpers. */
@@ -277,10 +262,7 @@ function drawGeneralIllumination(ctx) {
   ctx.restore();
 }
 
-/**
- * For the 3D view: the soft shadows the standing toys cast on the playfield, painted into its
- * texture under the models. The light comes from above and a little toward the player.
- */
+/** The 3D view's soft shadows of the standing toys, painted into the playfield texture. */
 function drawContactShadows(ctx, game) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,12,0.42)';
@@ -290,7 +272,10 @@ function drawContactShadows(ctx, game) {
     ctx.fill();
   };
   for (const b of BUMPERS) blob(b.x + 6, b.y + 10, b.r + 6, b.r + 2);
-  blob(262, 672, 26, 20);
+  blob(SCENERY.lighthouse.x + 8, SCENERY.lighthouse.y + 12, 22, 15);
+  // the apron's toys stand on the apron's top, which shows this part of the texture
+  blob(SCENERY.boat.x + 6, SCENERY.boat.y + 6, 46, 11);
+  for (const l of SCENERY.lamps) blob(l.x + 5, l.y + 5, 6, 4);
   for (const sling of [SLING_LEFT, SLING_RIGHT]) {
     path(ctx, sling.map(([x, y]) => [x + 5, y + 8]));
     ctx.closePath();
@@ -300,9 +285,50 @@ function drawContactShadows(ctx, game) {
     ctx.fillRect(x - 3, LANE_TOP + 4, 10, LANE_BOTTOM - LANE_TOP + 6);
   }
   for (const ball of game.balls) {
-    if (!ball.live) continue;
+    // a ball under the apron casts no shadow on top of it
+    if (!ball.live || ball.y > SCENERY.apron.y0 - 4) continue;
     const lift = ball.ride ? ball.ride.height * RAMP_LIFT : 0;
     blob(ball.x + 4 + lift * 0.3, ball.y + 6 + lift * 0.4, ball.r * (1 + lift / 60), ball.r * 0.8 * (1 + lift / 60));
+  }
+  ctx.restore();
+}
+
+/** The Storm Lantern for the 3D view: a lamp flush with the playfield, flaring in multiball. */
+function drawLanternInsert(ctx, x, y, lit, time) {
+  ctx.save();
+  if (lit) {
+    const halo = ctx.createRadialGradient(x, y, 6, x, y, 64);
+    halo.addColorStop(0, `rgba(200,160,255,${0.7 + 0.2 * Math.sin(time * 8)})`);
+    halo.addColorStop(1, 'rgba(200,160,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, 64, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const brass = ctx.createLinearGradient(x - 22, y - 22, x + 22, y + 22);
+  brass.addColorStop(0, '#ffe6a0');
+  brass.addColorStop(0.5, '#b8862a');
+  brass.addColorStop(1, '#ffe0a0');
+  ctx.fillStyle = brass;
+  ctx.beginPath();
+  ctx.arc(x, y, 22, 0, Math.PI * 2);
+  ctx.fill();
+  const glass = ctx.createRadialGradient(x - 5, y - 6, 2, x, y, 18);
+  glass.addColorStop(0, lit ? '#ffffff' : '#c9b8ff');
+  glass.addColorStop(0.35, lit ? '#d9c2ff' : '#6a55c8');
+  glass.addColorStop(1, lit ? '#7a4fe8' : '#241a58');
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120,80,20,0.9)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i += 1) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6);
+    ctx.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18);
+    ctx.stroke();
   }
   ctx.restore();
 }

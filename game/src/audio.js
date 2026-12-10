@@ -1,4 +1,4 @@
-// Sound synthesised with Web Audio as it plays: flipper clack, bumper pop, ramp whoosh, jackpot fanfare.
+// Sound synthesised with Web Audio: flipper clack, bumper pop, ramp whoosh, fanfares.
 
 /** Open the audio context; called from the first user gesture. */
 export function wakeAudio() {

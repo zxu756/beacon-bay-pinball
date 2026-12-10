@@ -1,6 +1,4 @@
-// Insert lights: the round lamps, the arrows that point at each shot (with their trailing chevrons),
-// the AURORA insert and the aurora that sweeps the playfield in the wizard mode. Lit means the
-// shot or goal is live; dark means it is not.
+// Insert lights: lamps, shot arrows with chevrons, the AURORA insert and its sweeping sky.
 import { TABLE } from './config.js';
 import { shade } from './palette.js';
 
@@ -44,7 +42,7 @@ export function arrowInsert(ctx, x, y, angle, color, lit, label) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
-  // two chevrons trailing behind the arrow, the way a shot lane is lit on a real playfield
+  // two chevrons trailing the arrow
   for (let k = 2; k >= 1; k -= 1) {
     ctx.beginPath();
     ctx.moveTo(-14, 38 + k * 16);

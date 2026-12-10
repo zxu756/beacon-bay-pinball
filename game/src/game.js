@@ -1,5 +1,4 @@
-// The flow of a game: attract, three balls (plunge, play, drain, bonus), game over. Fixed 1/120 s ticks of
-// four physics sub-steps; switch events become score (rules.js) and sound (audio.js).
+// The flow of a game: attract, three balls, game over; 1/120 s ticks of four physics sub-steps.
 import { NUDGE, PHYSICS, PLUNGER, RULES } from './config.js';
 import { buildRails, SHOOTER } from './table-layout.js';
 import { createFlippers, swingFlippers } from './flippers.js';
@@ -92,10 +91,7 @@ function launch(game, speed) {
   return true;
 }
 
-/**
- * Ball search, as real machines do it: a ball that has sat still for 2.5 s anywhere but the
- * plunger or a raised flipper gets a small kick, so the table can never hold a ball for good.
- */
+/** Ball search: a ball still for 2.5 s off the plunger and flippers gets a kick, so none is ever held. */
 function searchForStillBalls(game) {
   for (const ball of game.balls) {
     if (!ball.live || ball.ride) continue;
@@ -265,6 +261,11 @@ function tickPlay(game, held, presses) {
         else if (result === 'rolledBack') emit('rampReject', { ball, ramp });
       }
     }
+  }
+  for (const ball of game.balls) {
+    if (!ball.drop) continue;
+    ball.dropSpeed += PHYSICS.gravity * TICK;
+    ball.drop = Math.max(0, ball.drop - ball.dropSpeed * TICK);
   }
   game.balls = game.balls.filter((b) => b.live);
   searchForStillBalls(game);

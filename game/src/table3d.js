@@ -1,25 +1,21 @@
-// The 3D table in WebGL: the flat playfield (render-table.js, flat mode) is the texture; every standing
-// part is a lit model built from the same geometry the physics uses. Key light, warm fill, action flash.
-import { FLIPPER, PHYSICS, TABLE, VIEW3D } from './config.js';
-import {
-  BUMPERS, DROP_TARGETS, FLIPPERS, INLANE_LEFT, INLANE_RIGHT, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT, RAMPS,
-  SHOOTER_DIVIDER, SHOOTER_FLOOR, SHOOTER_OUTER, SLING_LEFT, SLING_RIGHT, topArc,
-} from './table-layout.js';
-import { pointOnRamp } from './ramps.js';
-import { box, cylinder, emptyMesh, extrude, merge, plane, ribbon, sphere, tube, wallAlong } from './gl/meshes.js';
+// The 3D table in WebGL: the flat playfield as texture, lit models of the physics geometry.
+import { FLIPPER, PHYSICS, RAMP, TABLE, VIEW3D } from './config.js';
+import { BUMPERS, buildRails, DROP_TARGETS, FLIPPERS, RAMPS, SCENERY, SLING_FACES, SLING_LEFT, SLING_RIGHT } from './table-layout.js';
+import { ENTRY_EASE, LIP, pointOnRamp } from './ramps.js';
+import { box, cylinder, emptyMesh, extrude, merge, plane, ribbon, sphere, stadium, tube, wallAlong } from './gl/meshes.js';
 import { beginFrame, createRenderer, drawMesh, uploadMesh } from './gl/renderer.js';
 import { lookAt, multiply, perspective, rotationY, translation } from './gl/mat4.js';
 
 const W = TABLE.width;
 const H = TABLE.height;
-/** How high a ramp's crest stands above the playfield, in table units. */
-const RAMP_HEIGHT = 80;
+const RAMP_HEIGHT = RAMP.height;
 const wx = (x) => x - W / 2;
 const wz = (y) => y - H / 2;
 const flat = (points) => points.map(([x, y]) => [wx(x), wz(y)]);
 
 const CHROME = [0.85, 0.88, 0.94];
 const RUBBER = [1, 0.33, 0.4];
+
 
 /** Open WebGL on `canvas` and build every model; null when WebGL is not there. */
 export function createTable3d(canvas) {
@@ -28,31 +24,30 @@ export function createTable3d(canvas) {
   const up = (mesh) => uploadMesh(r, mesh);
   const m = {};
   m.playfield = up(plane(-W / 2, -H / 2, W / 2, H / 2));
-  m.rails = up(buildRails());
-  m.posts = up(buildLanePosts());
-  const slings = buildSlingshots();
-  m.slingBody = up(slings.body);
-  m.slingRubber = up(slings.rubber);
+  const walls = buildWalls();
+  m.rails = up(walls.chrome);
+  m.rubbers = up(walls.rubber);
+  m.slingBody = up(buildSlingBodies());
   m.bumper = up(buildBumper());
-  m.target = up(box(20, 26, 6, [1, 0.8, 0.3]));
+  m.target = up(box(22, 26, 8, [1, 0.8, 0.3]));
   m.flippers = {};
   for (const f of FLIPPERS) {
     const dir = f.side === 'left' ? 1 : -1;
     const length = f.length ?? FLIPPER.length;
     m.flippers[f.side] = { body: up(buildFlipper(dir, length)), rubber: up(buildFlipperRubber(dir, length)) };
   }
-  m.ball = up(sphere(PHYSICS.ballRadius * 1.12, 16, 24));
+  m.ball = up(sphere(PHYSICS.ballRadius, 16, 24));
   m.cabinet = up(buildCabinet());
   m.lockdown = up(box(W + 70, 12, 18, CHROME));
+  const a = SCENERY.apron;
+  m.apronBody = up(merge(box(a.x1 - a.x0, a.top, a.y1 - a.y0, [0.1, 0.13, 0.26]), box(a.x1 - a.x0, 2.5, 3, [1, 0.8, 0.4]), 0, a.top - 2.5, -(a.y1 - a.y0) / 2));
+  m.apronTop = up(plane(wx(a.x0), wz(a.y0), wx(a.x1), wz(a.y1), a.top + 0.15, [a.x0 / W, a.y0 / H, a.x1 / W, a.y1 / H]));
   m.lighthouse = up(buildLighthouse());
   m.boat = up(buildBoat());
   m.post = up(merge(cylinder(6, 0, 18, 16, () => RUBBER), cylinder(4, 18, 21, 12, () => CHROME)));
   m.lampPost = up(cylinder(1.6, 0, 30, 8, () => [0.2, 0.22, 0.3]));
   m.lampGlobe = up(sphere(4.5, 8, 12));
   m.compassRim = up(buildCompassRim());
-  m.lanternBase = up(merge(cylinder(18, 0, 7, 24, () => [0.95, 0.72, 0.3]), cylinder(14, 34, 39, 24, () => [0.95, 0.72, 0.3])));
-  m.lanternGlass = up(cylinder(12.5, 7, 34, 24, () => [0.75, 0.6, 1], false));
-  m.lanternCore = up(sphere(5, 8, 12));
   m.ramps = RAMPS.map((ramp) => {
     const parts = buildRamp(ramp);
     return { id: ramp.id, track: up(parts.track), wire: up(parts.wire), posts: up(parts.posts) };
@@ -61,32 +56,40 @@ export function createTable3d(canvas) {
 }
 
 
-/** Chrome rails and guides: every wall of the table, a little taller round the outside. */
-function buildRails() {
-  const rails = emptyMesh();
-  for (const points of [topArc(), OUTER_LEFT, SHOOTER_OUTER]) merge(rails, wallAlong(flat(points), 7, 26, CHROME));
-  for (const points of [ORBIT_GUIDE, SHOOTER_DIVIDER, SHOOTER_FLOOR, INLANE_LEFT, INLANE_RIGHT]) merge(rails, wallAlong(flat(points), 7, 16, CHROME));
-  for (const ramp of RAMPS) for (const [a, b] of ramp.walls) merge(rails, wallAlong(flat([a, b]), 8, 20, [0.75, 0.9, 1]));
-  return rails;
-}
-
-/** The rubber-wrapped guides between the T-I-D-E lanes. */
-function buildLanePosts() {
-  const posts = emptyMesh();
-  for (const x of LANE_POSTS) merge(posts, wallAlong(flat([[x, LANE_TOP], [x, LANE_BOTTOM]]), 10, 18, RUBBER));
-  return posts;
-}
-
-/** Each slingshot: a white plastic body with a coral rubber ring round it. */
-function buildSlingshots() {
-  const body = emptyMesh();
+/** Each wall drawn as the exact capsule the ball hits; boundary walls get a backing on their far side. */
+function buildWalls() {
+  const chrome = emptyMesh();
   const rubber = emptyMesh();
-  for (const tri of [SLING_LEFT, SLING_RIGHT]) {
-    const points = flat(tri);
-    merge(body, extrude(points, 0, 17, [0.86, 0.9, 1], [0.97, 0.98, 1]));
-    merge(rubber, wallAlong([...points, points[0]], 8, 13, RUBBER));
+  const pieces = buildRails().filter((p) => p.kind !== 'gate');
+  for (const p of SLING_FACES) pieces.push({ ...p, radius: 4, kind: 'rubber', height: 13 });
+  for (const p of pieces) {
+    const target = p.kind === 'rubber' ? rubber : chrome;
+    const color = p.part === 'ramp' ? [0.75, 0.9, 1] : p.kind === 'rubber' ? RUBBER : CHROME;
+    merge(target, extrude(stadium(wx(p.ax), wz(p.ay), wx(p.bx), wz(p.by), p.radius), 0, p.height, color));
+    if (!p.inside) continue;
+    const len = Math.hypot(p.bx - p.ax, p.by - p.ay) || 1;
+    let nx = -(p.by - p.ay) / len;
+    let ny = (p.bx - p.ax) / len;
+    if ((p.inside[0] - p.ax) * nx + (p.inside[1] - p.ay) * ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const near = p.radius * 0.5;
+    const far = p.radius + 5;
+    const backing = [
+      [p.ax + nx * near, p.ay + ny * near], [p.bx + nx * near, p.by + ny * near],
+      [p.bx + nx * far, p.by + ny * far], [p.ax + nx * far, p.ay + ny * far],
+    ];
+    merge(chrome, extrude(flat(backing), 0, p.height, color));
   }
-  return { body, rubber };
+  return { chrome, rubber };
+}
+
+/** The white plastic body of each slingshot, inside its rubber ring. */
+function buildSlingBodies() {
+  const body = emptyMesh();
+  for (const tri of [SLING_LEFT, SLING_RIGHT]) merge(body, extrude(flat(tri), 0, 17, [0.86, 0.9, 1], [0.97, 0.98, 1]));
+  return body;
 }
 
 /** A buoy pop bumper: a red-and-white striped body, a white cap and a dark centre. */
@@ -114,15 +117,16 @@ function flipperOutline(dir, grow = 0, length = FLIPPER.length) {
   return points.map(([x, z]) => [x * dir, z]);
 }
 
+/** The flipper's plastic, a little inside the rubber: the rubber's outline is the one the ball hits. */
 function buildFlipper(dir, length) {
-  return extrude(flipperOutline(dir, 0, length), 0, 15, [0.93, 0.92, 0.88], [1, 1, 0.98]);
+  return extrude(flipperOutline(dir, -2.2, length), 0, 15, [0.93, 0.92, 0.88], [1, 1, 0.98]);
 }
 
 function buildFlipperRubber(dir, length) {
-  return extrude(flipperOutline(dir, 2.2, length), 3, 11, RUBBER);
+  return extrude(flipperOutline(dir, 0, length), 3, 11, RUBBER);
 }
 
-/** The fishing boat moored in the harbour between the slingshots: hull, wheelhouse, mast. */
+/** The fishing boat moored at the quay on the apron: hull, wheelhouse, mast. */
 function buildBoat() {
   const hull = [[-42, -7], [44, -7], [34, 9], [-30, 9]];
   const mesh = extrude(hull, 0, 12, [0.1, 0.16, 0.34], [0.55, 0.36, 0.2]);
@@ -132,14 +136,14 @@ function buildBoat() {
   return mesh;
 }
 
-/** A raised brass rim round the compass rose in the middle of the table. */
+/** A brass inlay round the compass rose, flush with the playfield, so a ball rolls straight over it. */
 function buildCompassRim() {
   const ring = [];
   for (let i = 0; i <= 48; i += 1) {
     const a = (i / 48) * Math.PI * 2;
     ring.push([wx(256) + Math.cos(a) * 92, wz(650) + Math.sin(a) * 92]);
   }
-  return wallAlong(ring, 5, 6, [1, 0.78, 0.36]);
+  return wallAlong(ring, 5, 0.4, [1, 0.78, 0.36]);
 }
 
 /** The cabinet: wooden side walls and the back panel, standing round the playfield. */
@@ -154,7 +158,7 @@ function buildCabinet() {
   return mesh;
 }
 
-/** The lighthouse at the Beacon ramp's crest: a rock, a red-and-white tower, a glowing lamp room. */
+/** The lighthouse outside the top arch: red-and-white tower, glowing lamp room. */
 function buildLighthouse() {
   const mesh = cylinder(16, 0, 8, 20, () => [0.16, 0.2, 0.32]);
   for (let i = 0; i < 6; i += 1) {
@@ -167,38 +171,88 @@ function buildLighthouse() {
   return mesh;
 }
 
-/**
- * A ramp in three parts: the plastic track and its low side walls up to the crest, the chrome
- * wireform (two rails) down from the crest to the inlane, and the posts that hold it up.
- */
-function buildRamp(ramp) {
+/** A ramp in table points: plastic track, wireform rails, wall brackets. */
+export function rampModel(ramp) {
   const total = pointOnRamp(ramp, 0).total;
   const samples = [];
-  for (let s = 0; s <= total; s += 8) {
-    const p = pointOnRamp(ramp, s);
-    samples.push({ p: [wx(p.x), p.height * RAMP_HEIGHT + 1.5, wz(p.y)], along: s / total, h: p.height });
+  for (let s = 0; ; s += 8) {
+    const p = pointOnRamp(ramp, Math.min(s, total));
+    samples.push({ s: Math.min(s, total), x: p.x, y: p.y, h: p.height * RAMP_HEIGHT + 0.5, along: Math.min(s, total) / total });
+    if (s >= total) break;
   }
-  const crest = samples.findIndex((s) => s.along > 0.45);
-  const track = ribbon(samples.slice(0, crest + 1).map((s) => s.p), 28, 11, [1, 1, 1]);
-  const descent = samples.slice(crest).map((s) => s.p);
+  const crest = samples.findIndex((p) => p.along >= RAMP.crest);
+  const side = (list, i) => {
+    const a = list[Math.max(0, i - 1)];
+    const b = list[Math.min(list.length - 1, i + 1)];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return [-(b.y - a.y) / len, (b.x - a.x) / len];
+  };
+  // the plastic spans the mouth wall to wall, narrowing to 28 as an off-centre ball eases to the middle
+  const [nx0, ny0] = side(samples, 0);
+  const entry = (sign) => {
+    const pieces = buildRails().filter((p) => p.kind !== 'gate');
+    for (let t = 14; t < 60; t += 0.5) {
+      const x = samples[0].x + nx0 * t * sign;
+      const y = samples[0].y + ny0 * t * sign;
+      if (nearestWall(pieces, x, y, true) < 0.5) return t - 0.5;
+    }
+    return 14;
+  };
+  const plus = entry(1);
+  const minus = entry(-1);
+  const track = samples.slice(0, crest + 1).map((p) => {
+    const k = Math.max(0, 1 - p.s / ENTRY_EASE);
+    return { ...p, plus: 14 + (plus - 14) * k, minus: 14 + (minus - 14) * k, walls: p.s >= LIP };
+  });
+  const descent = samples.slice(crest);
+  const rails = [-9, 9].map((offset) => descent.map((p, i) => {
+    const [nx, ny] = side(descent, i);
+    return { x: p.x + nx * offset, y: p.y + ny * offset, h: p.h - 0.5 };
+  }));
+  const supports = [];
+  const walls = buildRails().filter((p) => p.kind === 'rail' && p.part !== 'ramp' && p.height >= 16);
+  let last = -Infinity;
+  for (const p of samples) {
+    if (p.h < 34 || p.s - last < 64) continue;
+    const wall = nearestWall(walls, p.x, p.y);
+    if (!wall || wall.d > 42 || wall.d < 16) continue;
+    const ux = (wall.x - p.x) / wall.d;
+    const uy = (wall.y - p.y) / wall.d;
+    const onTrack = p.along < RAMP.crest;
+    const reach = onTrack ? 14 : 9;
+    const armH = onTrack ? p.h - 1 : p.h - 0.5;
+    supports.push([{ x: wall.x, y: wall.y, h: wall.height }, { x: wall.x, y: wall.y, h: armH }]);
+    supports.push([{ x: wall.x, y: wall.y, h: armH }, { x: p.x + ux * reach, y: p.y + uy * reach, h: armH }]);
+    last = p.s;
+  }
+  return { track, rails, supports };
+}
+
+/** Nearest wall point to (x, y); with `surface`, the gap to the nearest wall. */
+function nearestWall(walls, x, y, surface = false) {
+  let best = null;
+  let gap = Infinity;
+  for (const w of walls) {
+    const dx = w.bx - w.ax;
+    const dy = w.by - w.ay;
+    const t = Math.max(0, Math.min(1, ((x - w.ax) * dx + (y - w.ay) * dy) / (dx * dx + dy * dy || 1)));
+    const qx = w.ax + dx * t;
+    const qy = w.ay + dy * t;
+    const d = Math.hypot(x - qx, y - qy);
+    gap = Math.min(gap, d - w.radius);
+    if (!best || d < best.d) best = { x: qx, y: qy, d, height: w.height };
+  }
+  return surface ? gap : best;
+}
+
+function buildRamp(ramp) {
+  const model = rampModel(ramp);
+  const world = (p) => [wx(p.x), p.h, wz(p.y)];
+  const track = ribbon(model.track.map(world), 28, 11, [1, 1, 1], (i) => model.track[i]);
   const wire = emptyMesh();
-  for (const offset of [-9, 9]) {
-    const rail = descent.map((p, i) => {
-      const a = descent[Math.max(0, i - 1)];
-      const b = descent[Math.min(descent.length - 1, i + 1)];
-      const dx = b[0] - a[0];
-      const dz = b[2] - a[2];
-      const len = Math.hypot(dx, dz) || 1;
-      return [p[0] - (dz / len) * offset, p[1] + 4, p[2] + (dx / len) * offset];
-    });
-    merge(wire, tube(rail, 3.6, 8, CHROME));
-  }
+  for (const rail of model.rails) merge(wire, tube(rail.map(world), 3.6, 8, CHROME));
   const posts = emptyMesh();
-  for (let i = 4; i < samples.length; i += 9) {
-    const s = samples[i];
-    if (s.h < 0.2) continue;
-    merge(posts, tube([[s.p[0], 0, s.p[2]], [s.p[0], s.p[1], s.p[2]]], 3, 6, CHROME));
-  }
+  for (const [a, b] of model.supports) merge(posts, tube([world(a), world(b)], 2.5, 6, CHROME));
   return { track, wire, posts };
 }
 
@@ -238,11 +292,10 @@ export function drawTable3d(t3, game, texture, width, height) {
   const id = at(0, 0, 0);
   drawMesh(r, m.playfield, id, { mode: 1, tint: modeTint(game) });
   drawMesh(r, m.cabinet, id, { shine: 12, spec: 0.12 });
-  drawMesh(r, m.lockdown, at(0, 0, H / 2 + 22), { mode: 2 });
+  drawMesh(r, m.lockdown, at(0, 0, H / 2 + 33), { mode: 2 });
   drawMesh(r, m.rails, id, { mode: 2, tint: [0.95, 0.97, 1] });
-  drawMesh(r, m.posts, id, { shine: 30, spec: 0.35 });
   drawMesh(r, m.slingBody, id, { shine: 40, spec: 0.5, emissive: rules.flashes['sling-left'] || rules.flashes['sling-right'] ? [0.25, 0.2, 0.05] : [0, 0, 0] });
-  drawMesh(r, m.slingRubber, id, { shine: 20, spec: 0.3 });
+  drawMesh(r, m.rubbers, id, { shine: 25, spec: 0.35 });
   BUMPERS.forEach((b, i) => {
     const lit = (rules.flashes[`bumper${i}`] ?? 0) > 0;
     drawMesh(r, m.bumper, at(wx(b.x), 0, wz(b.y)), { shine: 40, spec: 0.6, emissive: lit ? [0.55, 0.42, 0.12] : [0.04, 0.02, 0.02] });
@@ -256,29 +309,30 @@ export function drawTable3d(t3, game, texture, width, height) {
     drawMesh(r, m.flippers[f.side].body, model, { shine: 50, spec: 0.5 });
     drawMesh(r, m.flippers[f.side].rubber, model, { shine: 20, spec: 0.3, emissive: f.held ? [0.2, 0.08, 0.0] : [0, 0, 0] });
   });
-  drawMesh(r, m.lighthouse, at(wx(92), 0, wz(196)), { shine: 30, spec: 0.3, emissive: [0.12, 0.1, 0.04] });
+  const lh = SCENERY.lighthouse;
+  drawMesh(r, m.lighthouse, at(wx(lh.x), 0, wz(lh.y)), { shine: 30, spec: 0.3, emissive: [0.12, 0.1, 0.04] });
   drawMesh(r, m.compassRim, id, { shine: 60, spec: 0.7 });
   if (rules.postTimer > 0 && !(rules.postTimer < 3 && Math.floor(rules.postTimer * 6) % 2 === 0)) {
     drawMesh(r, m.post, at(wx(256), 0, wz(907)), { shine: 30, spec: 0.4, emissive: [0.15, 0.04, 0.04] });
   }
-  drawMesh(r, m.boat, at(wx(219), 0, wz(820)), { shine: 30, spec: 0.3 });
-  for (const lx of [292, 312, 332]) {
-    drawMesh(r, m.lampPost, at(wx(lx), 0, wz(800)), { shine: 20, spec: 0.2 });
-    drawMesh(r, m.lampGlobe, at(wx(lx), 32, wz(800)), { mode: 3, tint: [1.3, 1.05, 0.6] });
+  const apron = SCENERY.apron;
+  drawMesh(r, m.apronBody, at(wx((apron.x0 + apron.x1) / 2), 0, wz((apron.y0 + apron.y1) / 2)), { shine: 20, spec: 0.25 });
+  drawMesh(r, m.apronTop, id, { mode: 1, tint: modeTint(game) });
+  drawMesh(r, m.boat, at(wx(SCENERY.boat.x), apron.top, wz(SCENERY.boat.y)), { shine: 30, spec: 0.3 });
+  for (const lamp of SCENERY.lamps) {
+    drawMesh(r, m.lampPost, at(wx(lamp.x), apron.top, wz(lamp.y)), { shine: 20, spec: 0.2 });
+    drawMesh(r, m.lampGlobe, at(wx(lamp.x), apron.top + 32, wz(lamp.y)), { mode: 3, tint: [1.3, 1.05, 0.6] });
   }
-  const stormLit = rules.multiball || !!rules.flashes.storm;
-  drawMesh(r, m.lanternBase, at(wx(256), 0, wz(664)), { mode: 0, shine: 60, spec: 0.8 });
-  drawMesh(r, m.lanternCore, at(wx(256), 20, wz(664)), { mode: 3, tint: stormLit ? [1.4, 1.2, 0.9] : [0.7, 0.55, 0.35] });
   for (const ramp of m.ramps) {
     drawMesh(r, ramp.posts, id, { mode: 2 });
     drawMesh(r, ramp.wire, id, { mode: 2, tint: [1, 1, 1] });
   }
   for (const ball of game.balls) {
     if (!ball.live) continue;
-    const lift = ball.ride ? ball.ride.height * RAMP_HEIGHT : 0;
-    drawMesh(r, m.ball, at(wx(ball.x), PHYSICS.ballRadius + lift + (ball.ride ? 1.5 : 0), wz(ball.y)), { mode: 2, tint: [1.25, 1.25, 1.3], shine: 80, spec: 1.2 });
+    const lift = ball.ride ? ball.ride.height * RAMP_HEIGHT + 0.5 : (ball.drop ?? 0);
+    drawMesh(r, m.ball, at(wx(ball.x), PHYSICS.ballRadius + lift, wz(ball.y)), { mode: 2, tint: [1.25, 1.25, 1.3], shine: 80, spec: 1.2 });
   }
-  // see-through parts last: the ramps' plastic and the lantern's glass
+  // see-through parts last: the ramps' plastic
   for (const ramp of m.ramps) {
     const riding = game.balls.some((b) => b.live && b.ride && b.ride.ramp.id === ramp.id);
     const lit = riding || !!rules.flashes[ramp.id];
@@ -291,13 +345,9 @@ export function drawTable3d(t3, game, texture, width, height) {
       emissive: lit ? [0.1, 0.3, 0.25] : amber ? [0.12, 0.06, 0] : [0, 0.08, 0.07],
     });
   }
-  drawMesh(r, m.lanternGlass, at(wx(256), 0, wz(664)), { tint: stormLit ? [1, 0.8, 1.3] : [0.6, 0.5, 0.9], alpha: 0.55, shine: 80, spec: 1, emissive: stormLit ? [0.35, 0.2, 0.55] : [0.05, 0.03, 0.1] });
 }
 
-/**
- * The playfield's lighting for the moment: violet pulses in Storm Multiball, cool green in AURORA,
- * a gold flash on a jackpot, plain white light otherwise.
- */
+/** Playfield light: violet pulse in multiball, green in AURORA, gold on a jackpot. */
 function modeTint(game) {
   const r = game.rules;
   const pulse = 0.5 + 0.5 * Math.sin(game.time * 6);

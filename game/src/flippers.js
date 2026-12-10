@@ -1,6 +1,4 @@
-// The two flippers: each swings about its pivot between a resting and a raised angle at a fixed
-// angular speed, so a press snaps it up in about 30 ms and a release lets it fall back. The
-// physics reads each flipper's current tip and angular speed to throw the ball.
+// The flippers: each swings between rest and raised at a fixed angular speed (up in about 30 ms).
 import { FLIPPER } from './config.js';
 import { FLIPPERS } from './table-layout.js';
 

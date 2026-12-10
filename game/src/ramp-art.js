@@ -25,11 +25,7 @@ export function liftedOnRamp(ball) {
   return { x: ball.x, y: ball.y - ball.ride.height * RAMP_LIFT };
 }
 
-/**
- * A ramp standing off the playfield: its shadow on the playfield, support posts, the clear plastic
- * climb with chrome edges up to the crest, then the descent as a chrome wireform to the inlane.
- * Bright while a ball rides it or a shot was just made.
- */
+/** A ramp in the 2D view: shadow, posts, plastic climb and chrome wireform, bright while ridden. */
 export function drawRamp(ctx, ramp, lit, accent) {
   const samples = rampSamples(ramp);
   const crest = samples.findIndex((p) => p.along > 0.45);

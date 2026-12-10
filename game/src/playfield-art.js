@@ -1,4 +1,4 @@
-// The playfield art that never changes, painted once: sky, aurora, sea, compass, apron, labels, rails.
+// The playfield art, painted once: sky, sea, compass, apron, labels, rails.
 import { TABLE } from './config.js';
 import {
   INLANE_LEFT, INLANE_RIGHT, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT, RAMPS, SHOOTER_DIVIDER, SHOOTER_FLOOR, SHOOTER_OUTER, topArc,

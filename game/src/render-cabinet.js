@@ -1,5 +1,4 @@
-// The cabinet around the table: walls and rails (2D view), the score panel with its display and Harbor Log,
-// and the attract, pause, bonus and game-over cards.
+// The cabinet: 2D walls and rails, the score panel and Harbor Log, and the overlay cards.
 import { RULES, TABLE, VIEW } from './config.js';
 import { COLORS } from './palette.js';
 import { lamp } from './inserts.js';
@@ -12,11 +11,7 @@ export function drawCabinet(ctx, game) {
   drawOverlay(ctx, game);
 }
 
-/**
- * The cabinet behind everything: the floor, the two inner side walls of the cabinet seen in
- * perspective (walnut with grain running toward the back, lit from above, a chrome side rail on
- * top) and the lockdown bar across the front. The playfield is laid between the walls.
- */
+/** The 2D view's cabinet: walnut side walls in perspective, chrome rails and the lockdown bar. */
 export function drawCabinetBackground(ctx, game) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
   g.addColorStop(0, '#05070f');

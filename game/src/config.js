@@ -1,6 +1,4 @@
-// Beacon Bay: every tuning number of the table in one place, so feel and scoring are tuned here,
-// not scattered through the code. Units are table units (the playfield is 560 x 980), seconds and
-// table units per second.
+// Every tuning number in one place. Units: table units (560 x 980) and seconds.
 
 /** The canvas is drawn at this logical size and scaled to the window. */
 export const VIEW = { width: 1280, height: 800 };
@@ -8,18 +6,10 @@ export const VIEW = { width: 1280, height: 800 };
 /** The playfield in table units. */
 export const TABLE = { width: 560, height: 980 };
 
-/**
- * How the camera shows the table (camera.js): screen rows it spans, its centre line, how much
- * farther the top is than the flippers (0.5: the top lanes look two thirds as large), the extra
- * width of a table seen at a tilt, the offscreen canvas resolution and the band height it draws in.
- */
+/** The 2D camera (camera.js): screen rows, centre line, depth and widening of the tilted table. */
 export const TILT = { top: 8, screenHeight: 776, centerX: 476, depth: 0.5, stretch: 1.6, resolution: 2, band: 2 };
 
-/**
- * The 3D view (table3d.js): the lens, where the player's eye is and what it looks at, in table
- * units centred on the playfield (x right, y up, z toward the player), and the lens shift that
- * puts the table left of the score panel.
- */
+/** The 3D view: lens, eye and target (table units), and the shift beside the panel. */
 export const VIEW3D = { fov: 31, eye: [0, 930, 1080], target: [0, 0, 60], shiftX: -0.27, shiftY: 0 };
 
 export const PHYSICS = {
@@ -68,7 +58,7 @@ export const PLUNGER = {
 export const RAMP = {
   /** A ball slower than this at a ramp's mouth never gets onto the plastic. */
   minEntrySpeed: 640,
-  /** Share of the entry speed the ball keeps on the plastic, its slowing on the climb and gain on the wireform. */
+  /** Speed kept on entry, lost on the climb, gained on the wireform. */
   entryKeep: 0.82,
   climbDrag: 1100,
   descentPull: 650,
@@ -76,6 +66,9 @@ export const RAMP = {
   /** Where the crest is, as a share of the track's length. */
   crest: 0.43,
   exitSpeed: 520,
+  /** Crest height in the 3D view, and the wireform's height where the ball drops off. */
+  height: 80,
+  endHeight: 32,
 };
 
 export const RULES = {

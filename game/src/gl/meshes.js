@@ -1,7 +1,4 @@
-// Geometry for the 3D table, built from code: boxes, cylinders, spheres, shapes extruded from a
-// 2D outline, walls along a polyline, ramp ribbons and tubes along a 3D path. Each builder returns
-// plain arrays (positions, normals, colours, uvs, indices) that the renderer uploads; `merge`
-// joins many into one mesh so a whole set of rails draws in a single call.
+// Geometry for the 3D table, built from code; `merge` joins many meshes into one draw call.
 
 /** An empty mesh to append to. */
 export function emptyMesh() {
@@ -24,16 +21,32 @@ function quad(mesh, a, b, c, d, n, color) {
   mesh.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
 }
 
-/** A flat plane on y = 0 spanning x0..x1, z0..z1, with uv 0..1 for a texture. */
-export function plane(x0, z0, x1, z1) {
+/** A flat plane at height y; `uv` gives the texture corners. */
+export function plane(x0, z0, x1, z1, y = 0, uv = [0, 0, 1, 1]) {
   const m = emptyMesh();
   const n = [0, 1, 0];
-  const i = pushVertex(m, [x0, 0, z0], n, [1, 1, 1], [0, 0]);
-  pushVertex(m, [x1, 0, z0], n, [1, 1, 1], [1, 0]);
-  pushVertex(m, [x1, 0, z1], n, [1, 1, 1], [1, 1]);
-  pushVertex(m, [x0, 0, z1], n, [1, 1, 1], [0, 1]);
+  const [u0, v0, u1, v1] = uv;
+  const i = pushVertex(m, [x0, y, z0], n, [1, 1, 1], [u0, v0]);
+  pushVertex(m, [x1, y, z0], n, [1, 1, 1], [u1, v0]);
+  pushVertex(m, [x1, y, z1], n, [1, 1, 1], [u1, v1]);
+  pushVertex(m, [x0, y, z1], n, [1, 1, 1], [u0, v1]);
   m.indices.push(i, i + 2, i + 1, i, i + 3, i + 2);
   return m;
+}
+
+/** A capsule outline round segment a-b, inside the true capsule: walls drawn no fatter than they collide. */
+export function stadium(ax, az, bx, bz, r, steps = 6) {
+  const a = Math.atan2(bz - az, bx - ax);
+  const points = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = a + Math.PI / 2 + (i / steps) * Math.PI;
+    points.push([ax + Math.cos(t) * r, az + Math.sin(t) * r]);
+  }
+  for (let i = 0; i <= steps; i += 1) {
+    const t = a - Math.PI / 2 + (i / steps) * Math.PI;
+    points.push([bx + Math.cos(t) * r, bz + Math.sin(t) * r]);
+  }
+  return points;
 }
 
 /** A box from y = 0 up to h, centred on x and z. */
@@ -143,7 +156,7 @@ export function wallAlong(points, t, h, color) {
 }
 
 /** A flat strip of width w following a 3D path, with low side walls: a ramp's track. */
-export function ribbon(path3d, w, wallH, color) {
+export function ribbon(path3d, w, wallH, color, shape = null) {
   const m = emptyMesh();
   const side = (i) => {
     const a = path3d[Math.max(0, i - 1)];
@@ -158,12 +171,15 @@ export function ribbon(path3d, w, wallH, color) {
     const [bx, by, bz] = path3d[i + 1];
     const sa = side(i);
     const sb = side(i + 1);
-    const hw = w / 2;
-    const la = [ax + sa[0] * hw, ay, az + sa[1] * hw];
-    const ra = [ax - sa[0] * hw, ay, az - sa[1] * hw];
-    const lb = [bx + sb[0] * hw, by, bz + sb[1] * hw];
-    const rb = [bx - sb[0] * hw, by, bz - sb[1] * hw];
+    // `shape(i)` gives point i its half widths ({ plus, minus }) and whether it has side walls
+    const wa = shape ? shape(i) : { plus: w / 2, minus: w / 2, walls: true };
+    const wb = shape ? shape(i + 1) : wa;
+    const la = [ax + sa[0] * wa.plus, ay, az + sa[1] * wa.plus];
+    const ra = [ax - sa[0] * wa.minus, ay, az - sa[1] * wa.minus];
+    const lb = [bx + sb[0] * wb.plus, by, bz + sb[1] * wb.plus];
+    const rb = [bx - sb[0] * wb.minus, by, bz - sb[1] * wb.minus];
     quad(m, la, lb, rb, ra, [0, 1, 0], color);
+    if (!wa.walls) continue;
     quad(m, la, [la[0], la[1] + wallH, la[2]], [lb[0], lb[1] + wallH, lb[2]], lb, [sa[0], 0, sa[1]], color);
     quad(m, ra, rb, [rb[0], rb[1] + wallH, rb[2]], [ra[0], ra[1] + wallH, ra[2]], [-sa[0], 0, -sa[1]], color);
   }

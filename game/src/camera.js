@@ -1,4 +1,4 @@
-// The 2D view's tilted camera: the flat playfield drawn band by band, each band scaled for its distance.
+// The 2D view's tilted camera: the flat playfield drawn band by band.
 import { TABLE, TILT } from './config.js';
 
 export function createCamera() {

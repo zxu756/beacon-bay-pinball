@@ -1,6 +1,4 @@
-// A small WebGL renderer for the 3D table: one shader with four looks (lit paint and plastic, the
-// playfield texture, mirror chrome for the ball and rails, and glowing emissive light), a key light
-// and up to four point lights, meshes uploaded once and drawn with a model matrix each frame.
+// A small WebGL renderer: one shader (lit, textured, chrome, glowing), a key light and four point lights.
 
 const VERTEX = `
 attribute vec3 aPos;
@@ -168,10 +166,7 @@ export function beginFrame(r, { width, height, viewProj, eye, keyDir, lights, te
   gl.uniform1i(uniform.uTexture, 0);
 }
 
-/**
- * Draw one uploaded mesh with a model matrix and a material: mode 0 lit, 1 playfield texture,
- * 2 chrome, 3 emissive; tint, emissive glow, alpha, shininess and specular strength.
- */
+/** Draw a mesh: mode 0 lit, 1 texture, 2 chrome, 3 emissive; tint, glow, alpha, shine, specular. */
 export function drawMesh(r, buffers, model, material) {
   const { gl, attrib, uniform } = r;
   const bind = (buffer, loc, size) => {
