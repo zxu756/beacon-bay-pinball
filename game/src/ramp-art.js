@@ -5,7 +5,7 @@ import { pointOnRamp } from './ramps.js';
 import { COLORS, path } from './palette.js';
 
 /** How high a ramp lifts off the playfield at its crest, in table units, as the tilted view sees it. */
-export const RAMP_LIFT = 40;
+export const RAMP_LIFT = 58;
 
 const rampSampleCache = new Map();
 
@@ -61,6 +61,18 @@ export function drawRamp(ctx, ramp, lit, accent) {
   }
   // the climb: clear plastic with a raised side wall and chrome edges
   const lifted = climb.map((p) => [p.lx, p.ly]);
+  // its two side walls, from the track down to the playfield, so the ramp stands up
+  const foot = climb.map((p) => [p.x, p.y]);
+  for (const offset of [-13, 13]) {
+    const top = offsetPath(lifted, offset);
+    const bottom = offsetPath(foot, offset);
+    ctx.fillStyle = lit ? 'rgba(120,255,220,0.22)' : accent === COLORS.gold ? 'rgba(255,170,60,0.2)' : 'rgba(80,230,205,0.2)';
+    ctx.beginPath();
+    top.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    for (let n = bottom.length - 1; n >= 0; n -= 1) ctx.lineTo(bottom[n][0], bottom[n][1]);
+    ctx.closePath();
+    ctx.fill();
+  }
   const amber = accent === COLORS.gold;
   ctx.strokeStyle = lit ? 'rgba(40,120,110,0.95)' : amber ? 'rgba(120,64,10,0.92)' : 'rgba(8,78,84,0.92)';
   ctx.lineWidth = 30;

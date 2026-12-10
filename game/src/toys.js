@@ -61,7 +61,7 @@ export function drawSlingshot(ctx, points, flashing) {
 
 /** A buoy pop bumper: red-and-white cap, coral skirt, and a flash when it fires. */
 export function drawBumper(ctx, base, flashing, index) {
-  const lift = 18;
+  const lift = 26;
   const b = { x: base.x, y: base.y - lift, r: base.r };
   ctx.save();
   // the bumper's body: a short cylinder standing on the playfield

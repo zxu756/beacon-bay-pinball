@@ -6,7 +6,7 @@ import { VIEW } from './config.js';
 import { createInput } from './input.js';
 import { createGame, TICK, tickGame } from './game.js';
 import { drawTable } from './render-table.js';
-import { drawCabinet, drawCabinetBackground } from './render-cabinet.js';
+import { drawCabinet, drawCabinetBackground, drawGlassAndLockdown } from './render-cabinet.js';
 import { blitTable, createCamera } from './camera.js';
 import { toggleMute, wakeAudio } from './audio.js';
 
@@ -31,6 +31,7 @@ function paint() {
   ctx.translate(game.shake.x * k, game.shake.y * k);
   blitTable(ctx, camera);
   ctx.setTransform(s, 0, 0, s, 0, 0);
+  drawGlassAndLockdown(ctx);
   drawCabinet(ctx, game);
 }
 

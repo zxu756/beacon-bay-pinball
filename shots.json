@@ -1,6 +1,6 @@
 [
-  { "name": "1-jackpot.jpg", "when": "s.multiball && s.callout.includes('JACKPOT') && s.balls.length >= 2 && s.jackpots >= 2", "about": "the cover: a jackpot on the Beacon ramp in Storm Multiball, three balls in play, 5X combo" },
-  { "name": "2-aurora-wizard.jpg", "when": "s.mission === 'aurora' && s.popups >= 1", "delay": 150, "about": "AURORA, the wizard mode, after all four Harbor Missions" },
+  { "name": "1-jackpot.jpg", "when": "s.multiball && s.callout.includes('JACKPOT') && s.balls.length >= 2 && s.jackpots >= 2", "about": "the cover: a jackpot on the Beacon ramp in Storm Multiball, with the Super Jackpot lit" },
+  { "name": "2-aurora-wizard.jpg", "when": "s.mission === 'aurora' && s.popups >= 1", "delay": 150, "about": "AURORA, the wizard mode, after all four Harbor Missions (a later game in the same session)" },
   { "name": "3-fog-bank-ramp.jpg", "when": "s.mission && s.mission !== 'aurora' && s.balls.some(b => b.ride && b.s > 130 && b.s < 300)", "about": "the Fog Bank mission: a ball on a ramp to collect the hurry-up" },
-  { "name": "4-game-over.jpg", "when": "s.mode === 'over'", "delay": 700, "about": "game over after the same full game, high scores cleared first: a new harbor record and the game's stats" }
+  { "name": "4-game-over.jpg", "when": "s.mode === 'over'", "delay": 700, "about": "game over after a full game, high scores cleared first: the score, its rank on the crew's table and the game's stats" }
 ]

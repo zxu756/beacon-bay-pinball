@@ -95,6 +95,9 @@ export function drawTable(ctx, game) {
   for (const s of OUTLANES) laneArrows(ctx, s.x, s.y - 30, COLORS.coral, !!flashes[`outlane-${s.side}`]);
   lamp(ctx, 41, 912, 8, COLORS.coral, rules.kickbackLit ? (flashes.kickback ? blink : true) : !!flashes.kickback, '');
 
+  // general illumination: warm light pooling behind the slingshots and round the bumpers
+  drawGeneralIllumination(ctx);
+
   // posts, slings, bumpers
   for (const x of LANE_POSTS) {
     // a lane guide: a rubber-wrapped wall with a chrome cap at each end
@@ -210,6 +213,13 @@ export function drawTable(ctx, game) {
   drawWhale(ctx, WHALE.x, WHALE.y, 0.62);
   for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, { ...ball, ...liftedOnRamp(ball) }, ball.ride.height);
 
+  // the playfield's edges fall into shadow under the cabinet walls
+  const vignette = ctx.createRadialGradient(256, 560, 220, 256, 560, 720);
+  vignette.addColorStop(0, 'rgba(0,0,15,0)');
+  vignette.addColorStop(1, 'rgba(0,0,15,0.45)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, TABLE.width, TABLE.height);
+
   // floating scores where they were won
   for (const p of rules.popups) {
     ctx.save();
@@ -245,3 +255,19 @@ const WHALE = { x: 462, y: 214 };
 
 
 let staticArt = null;
+
+/** Warm pools of light from the lamps under the playfield: behind each slingshot and the bumpers. */
+function drawGeneralIllumination(ctx) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, r, a] of [[128, 770, 90, 0.16], [384, 770, 90, 0.16], [258, 270, 150, 0.12], [256, 900, 120, 0.1]]) {
+    const glow = ctx.createRadialGradient(x, y, 4, x, y, r);
+    glow.addColorStop(0, `rgba(255,190,110,${a})`);
+    glow.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}

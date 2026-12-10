@@ -16,152 +16,97 @@ export function drawCabinet(ctx, game) {
 }
 
 /**
- * The cabinet behind everything: the floor, the side art painted beside the tilted table (aurora
- * and lighthouse on the left, moon and whale on the right) and the wooden side rails framing it.
+ * The cabinet behind everything: the floor, the two inner side walls of the cabinet seen in
+ * perspective (walnut with grain running toward the back, lit from above, a chrome side rail on
+ * top) and the lockdown bar across the front. The playfield is laid between the walls.
  */
 export function drawCabinetBackground(ctx, game) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-  g.addColorStop(0, '#04060f');
-  g.addColorStop(1, '#0b1124');
+  g.addColorStop(0, '#05070f');
+  g.addColorStop(1, '#0d1222');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const c = tableCorners();
-  const t = game ? game.time : 0;
-  // the side art, clipped to the wedges between the table and the frame
-  const wedges = [
-    [[0, 0], [c.topLeft.x - 18, 0], [c.bottomLeft.x - 34, VIEW.height], [0, VIEW.height]],
-    [[c.topRight.x + 18, 0], [PANEL.x - 8, 0], [PANEL.x - 8, VIEW.height], [c.bottomRight.x + 34, VIEW.height]],
+  const walls = [
+    { edgeTop: c.topLeft, edgeBottom: c.bottomLeft, railTop: { x: c.topLeft.x - 70, y: -6 }, railBottom: { x: -60, y: VIEW.height + 40 }, side: -1 },
+    { edgeTop: c.topRight, edgeBottom: c.bottomRight, railTop: { x: c.topRight.x + 70, y: -6 }, railBottom: { x: PANEL.x + 60, y: VIEW.height + 40 }, side: 1 },
   ];
-  wedges.forEach((wedge, side) => {
+  for (const w of walls) {
     ctx.save();
     ctx.beginPath();
-    wedge.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.moveTo(w.edgeTop.x, w.edgeTop.y);
+    ctx.lineTo(w.railTop.x, w.railTop.y);
+    ctx.lineTo(w.railBottom.x, w.railBottom.y);
+    ctx.lineTo(w.edgeBottom.x, w.edgeBottom.y + 12);
     ctx.closePath();
-    ctx.clip();
-    const x0 = Math.min(...wedge.map((p) => p[0]));
-    const x1 = Math.max(...wedge.map((p) => p[0]));
-    const sky = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-    sky.addColorStop(0, '#0a1140');
-    sky.addColorStop(0.55, '#173c78');
-    sky.addColorStop(1, '#0b2246');
-    ctx.fillStyle = sky;
-    ctx.fillRect(x0, 0, x1 - x0, VIEW.height);
-    // soft aurora curtains: broad glows that fade toward the horizon
-    const curtains = [['60,242,184', 0.34, 0.3], ['57,198,255', 0.26, 0.6], ['154,107,255', 0.26, 0.85]];
-    for (const [rgb, alpha, at] of curtains) {
-      const cx = x0 + (x1 - x0) * at + Math.sin(t * 0.3 + at * 5) * 8;
-      const glow = ctx.createLinearGradient(0, 20, 0, 440);
-      glow.addColorStop(0, `rgba(${rgb},${alpha})`);
-      glow.addColorStop(1, `rgba(${rgb},0)`);
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.ellipse(cx, 210, Math.max(30, (x1 - x0) * 0.3), 230, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 26; i += 1) ctx.fillRect(x0 + ((i * 53 + side * 17) % Math.max(1, x1 - x0)), (i * 97) % 520, 1.6, 1.6);
-    if (side === 0) drawSideLighthouse(ctx, 50, 470, t);
-    else drawSideMoon(ctx, x0 + (x1 - x0) * 0.5, 150);
-    // a dark glaze keeps the side art behind the playfield, never competing with it
-    ctx.fillStyle = 'rgba(3,6,18,0.42)';
-    ctx.fillRect(x0, 0, x1 - x0, VIEW.height);
-    ctx.fillStyle = '#081a36';
-    ctx.beginPath();
-    ctx.moveTo(x0, 640);
-    ctx.quadraticCurveTo((x0 + x1) / 2, 600, x1, 650);
-    ctx.lineTo(x1, VIEW.height);
-    ctx.lineTo(x0, VIEW.height);
-    ctx.fill();
-    ctx.restore();
-  });
-  // side rails: walnut-dark wood with a chrome cap, wider nearer the player
-  for (const side of [-1, 1]) {
-    const top = side < 0 ? c.topLeft : c.topRight;
-    const bottom = side < 0 ? c.bottomLeft : c.bottomRight;
-    ctx.beginPath();
-    ctx.moveTo(top.x, top.y);
-    ctx.lineTo(top.x + side * 18, top.y);
-    ctx.lineTo(bottom.x + side * 34, bottom.y + 10);
-    ctx.lineTo(bottom.x, bottom.y + 10);
-    ctx.closePath();
-    const wood = ctx.createLinearGradient(bottom.x, 0, bottom.x + side * 34, 0);
-    wood.addColorStop(0, '#2a1a12');
-    wood.addColorStop(1, '#6a4428');
+    const wood = ctx.createLinearGradient(w.edgeBottom.x, 0, w.railBottom.x * 0.5 + w.edgeBottom.x * 0.5, 0);
+    wood.addColorStop(0, '#24140c');
+    wood.addColorStop(1, '#6b4426');
     ctx.fillStyle = wood;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(225,232,245,0.8)';
-    ctx.lineWidth = 3;
+    ctx.clip();
+    // the grain runs from the front of the cabinet toward the back
+    ctx.strokeStyle = 'rgba(255,214,160,0.07)';
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 14; k += 1) {
+      const u = k / 13;
+      ctx.beginPath();
+      ctx.moveTo(w.edgeTop.x + (w.railTop.x - w.edgeTop.x) * u, w.edgeTop.y + (w.railTop.y - w.edgeTop.y) * u);
+      ctx.lineTo(w.edgeBottom.x + (w.railBottom.x - w.edgeBottom.x) * u, w.edgeBottom.y + (w.railBottom.y - w.edgeBottom.y) * u);
+      ctx.stroke();
+    }
+    // light from the playfield spills onto the wall near the glass
+    const spill = ctx.createLinearGradient(w.edgeBottom.x, 0, w.edgeBottom.x - w.side * -120, 0);
+    spill.addColorStop(0, 'rgba(90,170,255,0.18)');
+    spill.addColorStop(1, 'rgba(90,170,255,0)');
+    ctx.fillStyle = spill;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    ctx.restore();
+    // the chrome side rail along the top of the wall
+    for (const [width, color] of [[16, '#2a2f3a'], [10, '#aeb8c8'], [3, '#ffffff']]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(w.railTop.x, w.railTop.y);
+      ctx.lineTo(w.railBottom.x, w.railBottom.y);
+      ctx.stroke();
+    }
+    // the playfield's own edge: a dark seam where wood meets the glass
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(top.x + side * 18, top.y);
-    ctx.lineTo(bottom.x + side * 34, bottom.y + 10);
+    ctx.moveTo(w.edgeTop.x, w.edgeTop.y);
+    ctx.lineTo(w.edgeBottom.x, w.edgeBottom.y + 12);
     ctx.stroke();
   }
 }
 
-/** The lighthouse painted on the left side art, its beam sweeping over the aurora. */
-function drawSideLighthouse(ctx, x, y, t) {
+/** Laid over the table: the lockdown bar across the front and a faint reflection on the glass. */
+export function drawGlassAndLockdown(ctx) {
+  const c = tableCorners();
   ctx.save();
-  ctx.translate(x, y - 150);
-  ctx.rotate(Math.sin(t * 0.8) * 0.45 - Math.PI / 2 - 0.25);
-  const beam = ctx.createLinearGradient(0, 0, 420, 0);
-  beam.addColorStop(0, 'rgba(255,232,150,0.6)');
-  beam.addColorStop(1, 'rgba(255,232,150,0)');
-  ctx.fillStyle = beam;
+  const glare = ctx.createLinearGradient(c.topLeft.x, 0, c.topRight.x, VIEW.height);
+  glare.addColorStop(0.3, 'rgba(255,255,255,0)');
+  glare.addColorStop(0.42, 'rgba(255,255,255,0.05)');
+  glare.addColorStop(0.5, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glare;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(420, -60);
-  ctx.lineTo(420, 60);
+  ctx.moveTo(c.topLeft.x, c.topLeft.y);
+  ctx.lineTo(c.topRight.x, c.topRight.y);
+  ctx.lineTo(c.bottomRight.x, c.bottomRight.y);
+  ctx.lineTo(c.bottomLeft.x, c.bottomLeft.y);
   ctx.closePath();
   ctx.fill();
+  const bar = ctx.createLinearGradient(0, VIEW.height - 14, 0, VIEW.height);
+  bar.addColorStop(0, '#f2f5fa');
+  bar.addColorStop(0.5, '#8a94a6');
+  bar.addColorStop(1, '#2c313c');
+  ctx.fillStyle = bar;
+  ctx.fillRect(0, VIEW.height - 12, PANEL.x - 6, 12);
   ctx.restore();
-  ctx.fillStyle = '#0d1a36';
-  ctx.beginPath();
-  ctx.ellipse(x, y + 40, 70, 26, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#f2efe6';
-  ctx.beginPath();
-  ctx.moveTo(x - 20, y + 30);
-  ctx.lineTo(x - 12, y - 130);
-  ctx.lineTo(x + 12, y - 130);
-  ctx.lineTo(x + 20, y + 30);
-  ctx.fill();
-  ctx.fillStyle = '#d9414e';
-  for (let b = 0; b < 4; b += 1) ctx.fillRect(x - 18 + b * 1.6, y - 108 + b * 36, 36 - b * 3.2, 16);
-  ctx.fillStyle = '#2a2f45';
-  ctx.fillRect(x - 18, y - 136, 36, 7);
-  ctx.fillStyle = '#ffd86a';
-  ctx.fillRect(x - 11, y - 158, 22, 22);
-  ctx.fillStyle = '#20263d';
-  ctx.beginPath();
-  ctx.moveTo(x - 15, y - 158);
-  ctx.lineTo(x, y - 176);
-  ctx.lineTo(x + 15, y - 158);
-  ctx.fill();
 }
 
-/** The moon over the right side art, with the whale's tail below it. */
-function drawSideMoon(ctx, x, y) {
-  const halo = ctx.createRadialGradient(x, y, 10, x, y, 90);
-  halo.addColorStop(0, 'rgba(255,244,210,0.5)');
-  halo.addColorStop(1, 'rgba(255,244,210,0)');
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(x, y, 90, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff4d6';
-  ctx.beginPath();
-  ctx.arc(x, y, 30, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#16365e';
-  ctx.beginPath();
-  ctx.moveTo(x - 10, 560);
-  ctx.quadraticCurveTo(x - 4, 520, x - 34, 500);
-  ctx.quadraticCurveTo(x, 505, x + 2, 530);
-  ctx.quadraticCurveTo(x + 4, 505, x + 38, 498);
-  ctx.quadraticCurveTo(x + 8, 520, x + 12, 560);
-  ctx.closePath();
-  ctx.fill();
-}
+
 
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -329,16 +274,24 @@ function drawScorePanel(ctx, game) {
 }
 
 /** A dark card over the middle of the table for attract, pause, bonus and game over. */
-function tableCard(ctx, h, w = 400) {
+function tableCard(ctx, h, w = 400, glow = false) {
   const centre = project(TABLE.width / 2 - 24, 470);
   const x = centre.x - w / 2;
   const y = centre.y - h / 2;
   ctx.save();
   roundRect(ctx, x, y, w, h, 16);
-  ctx.fillStyle = 'rgba(6,10,28,0.9)';
+  const fill = ctx.createLinearGradient(0, y, 0, y + h);
+  fill.addColorStop(0, 'rgba(18,28,70,0.94)');
+  fill.addColorStop(1, 'rgba(6,10,28,0.94)');
+  ctx.fillStyle = fill;
+  if (glow) {
+    ctx.shadowColor = 'rgba(255,190,80,0.8)';
+    ctx.shadowBlur = 26;
+  }
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(255,201,74,0.75)';
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = glow ? 3 : 2;
+  ctx.strokeStyle = 'rgba(255,201,74,0.85)';
   ctx.stroke();
   ctx.restore();
   return { x, y, w };
@@ -369,17 +322,32 @@ function drawOverlay(ctx, game) {
     text(ctx, `× ${bonus.multiplier} BONUS MULTIPLIER`, c.x + c.w / 2, c.y + 230, 17, COLORS.aurora, 'center');
     text(ctx, `BONUS ${fmt(game.bonusShown > bonus.lines.length ? bonus.total : 0)}`, c.x + c.w / 2, c.y + 268, 26, COLORS.gold, 'center');
   } else if (game.mode === 'over') {
-    const c = tableCard(ctx, 330, 360);
-    text(ctx, 'GAME OVER', c.x + c.w / 2, c.y + 50, 38, COLORS.gold, 'center', '900');
-    text(ctx, fmt(r.score), c.x + c.w / 2, c.y + 104, 44, '#ffb347', 'center');
+    const c = tableCard(ctx, 380, 400, true);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,170,60,0.9)';
+    ctx.shadowBlur = 18;
+    text(ctx, 'GAME OVER', c.x + c.w / 2, c.y + 50, 40, COLORS.gold, 'center', '900');
+    ctx.restore();
+    text(ctx, fmt(r.score), c.x + c.w / 2, c.y + 102, 44, '#ffb347', 'center');
     const record = game.lastRank === 0 ? 'NEW HARBOR RECORD!' : game.lastRank !== null ? `HIGH SCORE #${game.lastRank + 1}` : `${fmt(game.highScores[0].score - r.score)} SHORT OF THE RECORD`;
-    text(ctx, record, c.x + c.w / 2, c.y + 136, 17, COLORS.aurora, 'center');
+    text(ctx, record, c.x + c.w / 2, c.y + 132, 17, COLORS.aurora, 'center');
     const g = r.gameTally;
     const stats = [['RAMPS', g.ramps], ['ORBITS', g.orbits], ['JACKPOTS', g.jackpots], ['BEST COMBO', g.bestCombo ? `${g.bestCombo}X` : '—']];
     stats.forEach(([name, v], i) => {
-      text(ctx, name, c.x + 70, c.y + 178 + i * 24, 16, 'rgba(220,235,255,0.85)', 'left', 'normal');
-      text(ctx, String(v), c.x + c.w - 70, c.y + 178 + i * 24, 16, COLORS.ink, 'right');
+      const sx = c.x + 40 + (i % 2) * 170;
+      const sy = c.y + 168 + Math.floor(i / 2) * 26;
+      text(ctx, name, sx, sy, 14, 'rgba(220,235,255,0.85)', 'left', 'normal');
+      text(ctx, String(v), sx + 150, sy, 15, COLORS.ink, 'right');
     });
-    text(ctx, 'PRESS SPACE TO PLAY AGAIN', c.x + c.w / 2, c.y + 306, 17, COLORS.gold, 'center');
+    ctx.fillStyle = 'rgba(255,201,74,0.35)';
+    ctx.fillRect(c.x + 30, c.y + 214, c.w - 60, 1);
+    text(ctx, 'HIGH SCORES', c.x + c.w / 2, c.y + 238, 14, COLORS.gold, 'center');
+    game.highScores.slice(0, 4).forEach((entry, i) => {
+      const mine = game.lastRank === i;
+      const color = mine ? COLORS.aurora : 'rgba(230,240,255,0.9)';
+      text(ctx, `${i + 1}. ${entry.name}`, c.x + 70, c.y + 262 + i * 21, 15, color, 'left', mine ? 'bold' : 'normal');
+      text(ctx, fmt(entry.score), c.x + c.w - 70, c.y + 262 + i * 21, 15, color, 'right', mine ? 'bold' : 'normal');
+    });
+    text(ctx, 'PRESS SPACE TO PLAY AGAIN', c.x + c.w / 2, c.y + 362, 16, COLORS.gold, 'center');
   }
 }

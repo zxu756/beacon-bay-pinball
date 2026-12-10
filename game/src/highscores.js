@@ -1,5 +1,6 @@
 // The high-score table, kept in this browser's localStorage. A fresh cabinet starts with the
-// harbour crew's scores to chase; storage that is off (a private window) keeps them for the visit.
+// harbour crew's scores to chase, set from what a strong game scores (missions, multiball and
+// AURORA reach 20 to 30 million); storage that is off (a private window) keeps them for the visit.
 import { BEST_KEY } from './config.js';
 
 export function loadHighScores() {
@@ -27,9 +28,9 @@ export function recordHighScore(table, score) {
 }
 
 const CREW = [
-  { name: 'KEEPER', score: 3184250 },
-  { name: 'GULL', score: 2046700 },
-  { name: 'SKIPPER', score: 1318900 },
-  { name: 'DECKHAND', score: 772450 },
-  { name: 'HERRING', score: 309600 },
+  { name: 'KEEPER', score: 31845250 },
+  { name: 'GULL', score: 20467700 },
+  { name: 'SKIPPER', score: 13189900 },
+  { name: 'DECKHAND', score: 7724450 },
+  { name: 'HERRING', score: 3096600 },
 ];
