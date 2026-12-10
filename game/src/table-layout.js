@@ -111,6 +111,9 @@ export const FLIPPERS = [
   { side: 'right', x: 2 * CENTER_X - 168, y: 866 },
 ];
 
+/** The harbour post: a rubber post that rises between the flippers for a while after T-I-D-E. */
+export const HARBOUR_POST = { x: 256, top: 896, bottom: 918, radius: 6 };
+
 /** The plunger lane: where a new ball waits and the one-way gate that keeps play out of it. */
 export const SHOOTER = { x: 516, restY: 950 - PHYSICS.ballRadius, gate: { ax: 540, ay: 298, bx: 492, by: 342 } };
 

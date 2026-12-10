@@ -64,7 +64,7 @@ void main() {
   vec3 color;
   if (uMode == 1) {
     vec3 tex = texture2D(uTexture, vUV).rgb;
-    color = tex * 1.08;
+    color = tex * uTint * 1.08;
     for (int i = 0; i < 4; i++) {
       float dist = length(uLightPos[i] - vWorld);
       color += tex * uLightColor[i] * 0.5 / (1.0 + dist * dist * 0.00008);

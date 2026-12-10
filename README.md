@@ -39,7 +39,7 @@ ball on the table but swings the tilt bob: two warnings, and the third nudge too
 
 | Shot | Score | What it does |
 |---|---|---|
-| T-I-D-E top lanes | 2,000 each | all four raise the bonus multiplier (up to 6X) |
+| T-I-D-E top lanes | 2,000 each | all four raise the bonus multiplier (up to 6X) and raise the harbour post between the flippers for 15 seconds |
 | L-A-M-P drop targets | 5,000 each | all four light LOCK on the Beacon ramp |
 | Beacon ramp (from the right flipper) | 20,000 × combo | with LOCK lit, locks a lantern; the second starts Storm Multiball |
 | Whale ramp (from the left flipper) | 20,000 × combo | the Storm Multiball jackpot starts here |

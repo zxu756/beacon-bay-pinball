@@ -1,5 +1,6 @@
 // The rules of Beacon Bay: what every switch scores and what it lights.
-//  - T-I-D-E top lanes: roll through all four to raise the bonus multiplier (the flippers move the lit lanes).
+//  - T-I-D-E top lanes: roll through all four to raise the bonus multiplier (the flippers move the lit lanes)
+//    and raise the harbour post between the flippers for 15 seconds.
 //  - L-A-M-P drop targets: knock all four down to light LOCK on the Beacon ramp.
 //  - Beacon ramp with LOCK lit locks a lantern; the second lantern starts STORM MULTIBALL (3 balls).
 //  - In multiball the lit ramp scores the JACKPOT, which grows with every bumper; both ramps in a row: SUPER JACKPOT.
@@ -41,6 +42,7 @@ export function createRules() {
     missionsDone: [false, false, false, false],
     aurora: 0,
     auroraShots: 0,
+    postTimer: 0,
     kickbackLit: true,
     spins: 0,
     tiltBob: 0,
@@ -197,8 +199,9 @@ function lightLane(rules, index, ball) {
     rules.lanes = [false, false, false, false];
     rules.bonusX = Math.min(RULES.maxBonusX, rules.bonusX + 1);
     award(rules, P.tideComplete * rules.bonusX, 258, 170, `TIDE ${rules.bonusX}X`);
-    callout(rules, 'HIGH TIDE', `BONUS ${rules.bonusX}X`, 2.2, 'sea');
+    callout(rules, 'HIGH TIDE', `BONUS ${rules.bonusX}X · HARBOUR POST UP`, 2.2, 'sea');
     flash(rules, 'tide', 1);
+    rules.postTimer = RULES.postSeconds;
   }
   return ball;
 }
@@ -300,6 +303,7 @@ export function tickRules(rules, dt) {
   rules.comboTimer = Math.max(0, rules.comboTimer - dt);
   if (rules.comboTimer === 0) rules.combo = 0;
   rules.ballSave = Math.max(0, rules.ballSave - dt);
+  rules.postTimer = Math.max(0, rules.postTimer - dt);
   if (rules.targetReset > 0) {
     rules.targetReset -= dt;
     if (rules.targetReset <= 0) rules.targetsDown = [false, false, false, false];
@@ -362,6 +366,7 @@ export function nudgeTiltBob(rules) {
 
 /** Reset what a new ball starts with; the score, locks and extra balls carry over. */
 export function startBallRules(rules) {
+  rules.postTimer = 0;
   rules.mission = null;
   rules.aurora = 0;
   rules.tiltBob = 0;

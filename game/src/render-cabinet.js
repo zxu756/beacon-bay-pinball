@@ -206,7 +206,7 @@ function drawScorePanel(ctx, game) {
   const cells = [
     ['BONUS', `${r.bonusX}X`, COLORS.aurora],
     ['COMBO', r.combo > 1 ? `${r.combo}X` : '—', r.combo > 1 ? COLORS.gold : 'rgba(200,220,255,0.4)'],
-    ['JACKPOT', fmt(r.jackpot), r.multiball ? COLORS.aurora : 'rgba(200,220,255,0.55)'],
+    ['NEXT JACKPOT', fmt(r.jackpot), r.multiball ? COLORS.aurora : 'rgba(200,220,255,0.55)'],
   ];
   cells.forEach(([label, value, color], k) => {
     const cx = x + 18 + k * 92;
@@ -229,7 +229,7 @@ function drawScorePanel(ctx, game) {
   ctx.fillRect(x + 16, m - 18, w - 32, 1);
   text(ctx, 'HARBOR LOG', x + 18, m, 14, COLORS.gold);
   m += 20;
-  missionRow(ctx, x + 18, m, 'TIDE LANES', ['T', 'I', 'D', 'E'], r.lanes, COLORS.aurora, `→ BONUS ${Math.min(RULES.maxBonusX, r.bonusX + 1)}X`);
+  missionRow(ctx, x + 18, m, 'TIDE LANES', ['T', 'I', 'D', 'E'], r.lanes, COLORS.aurora, r.postTimer > 0 ? `POST UP ${Math.ceil(r.postTimer)}s` : `→ ${Math.min(RULES.maxBonusX, r.bonusX + 1)}X + POST`);
   m += 40;
   missionRow(ctx, x + 18, m, 'LAMP TARGETS', ['L', 'A', 'M', 'P'], r.targetsDown, COLORS.gold, r.lockLit ? 'LOCK IS LIT' : '→ LIGHT LOCK');
   m += 40;

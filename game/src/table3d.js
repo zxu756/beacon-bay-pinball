@@ -6,7 +6,7 @@
 // chrome ball. A key light, warm general illumination and a flash light that follows the action.
 import { FLIPPER, PHYSICS, TABLE, VIEW3D } from './config.js';
 import {
-  BUMPERS, DROP_TARGETS, INLANE_LEFT, INLANE_RIGHT, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT, RAMPS,
+  BUMPERS, DROP_TARGETS, FLIPPERS, INLANE_LEFT, INLANE_RIGHT, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT, RAMPS,
   SHOOTER_DIVIDER, SHOOTER_FLOOR, SHOOTER_OUTER, SLING_LEFT, SLING_RIGHT, topArc,
 } from './table-layout.js';
 import { pointOnRamp } from './ramps.js';
@@ -17,7 +17,7 @@ import { lookAt, multiply, perspective, rotationY, translation } from './gl/mat4
 const W = TABLE.width;
 const H = TABLE.height;
 /** How high a ramp's crest stands above the playfield, in table units. */
-const RAMP_HEIGHT = 62;
+const RAMP_HEIGHT = 80;
 const wx = (x) => x - W / 2;
 const wz = (y) => y - H / 2;
 const flat = (points) => points.map(([x, y]) => [wx(x), wz(y)]);
@@ -39,15 +39,21 @@ export function createTable3d(canvas) {
   m.slingRubber = up(slings.rubber);
   m.bumper = up(buildBumper());
   m.target = up(box(20, 26, 6, [1, 0.8, 0.3]));
-  m.flipperLeft = up(buildFlipper(1));
-  m.flipperRight = up(buildFlipper(-1));
-  m.flipperRubberLeft = up(buildFlipperRubber(1));
-  m.flipperRubberRight = up(buildFlipperRubber(-1));
-  m.ball = up(sphere(PHYSICS.ballRadius, 14, 22));
+  m.flippers = {};
+  for (const f of FLIPPERS) {
+    const dir = f.side === 'left' ? 1 : -1;
+    const length = f.length ?? FLIPPER.length;
+    m.flippers[f.side] = { body: up(buildFlipper(dir, length)), rubber: up(buildFlipperRubber(dir, length)) };
+  }
+  m.ball = up(sphere(PHYSICS.ballRadius * 1.12, 16, 24));
   m.cabinet = up(buildCabinet());
   m.lockdown = up(box(W + 70, 12, 18, CHROME));
-  m.backLights = [[0.24, 0.95, 0.72], [0.22, 0.78, 1], [0.6, 0.42, 1]].map((color, i) => ({ mesh: up(box(W - 40 - i * 60, 6, 4, color)), y: 50 + i * 26 }));
   m.lighthouse = up(buildLighthouse());
+  m.boat = up(buildBoat());
+  m.post = up(merge(cylinder(6, 0, 18, 16, () => RUBBER), cylinder(4, 18, 21, 12, () => CHROME)));
+  m.lampPost = up(cylinder(1.6, 0, 30, 8, () => [0.2, 0.22, 0.3]));
+  m.lampGlobe = up(sphere(4.5, 8, 12));
+  m.compassRim = up(buildCompassRim());
   m.lanternBase = up(merge(cylinder(18, 0, 7, 24, () => [0.95, 0.72, 0.3]), cylinder(14, 34, 39, 24, () => [0.95, 0.72, 0.3])));
   m.lanternGlass = up(cylinder(12.5, 7, 34, 24, () => [0.75, 0.6, 1], false));
   m.lanternCore = up(sphere(5, 8, 12));
@@ -90,14 +96,14 @@ function buildSlingshots() {
 /** A buoy pop bumper: a red-and-white striped body, a white cap and a dark centre. */
 function buildBumper() {
   const stripes = (a) => (Math.floor((a / (Math.PI * 2)) * 8) % 2 === 0 ? [0.86, 0.18, 0.24] : [0.96, 0.96, 0.98]);
-  const mesh = cylinder(30, 0, 22, 32, stripes);
-  merge(mesh, cylinder(27, 22, 28, 32, () => [0.97, 0.97, 1]));
-  merge(mesh, cylinder(9, 28, 31, 16, () => [0.12, 0.16, 0.3]));
+  const mesh = cylinder(30, 0, 34, 32, stripes);
+  merge(mesh, cylinder(32, 34, 40, 32, () => [0.97, 0.97, 1]));
+  merge(mesh, cylinder(12, 40, 45, 16, () => [1, 0.82, 0.4]));
   return mesh;
 }
 
 /** The flipper's outline: round at the pivot, tapering to a round tip, pointing along `dir`. */
-function flipperOutline(dir, grow = 0) {
+function flipperOutline(dir, grow = 0, length = FLIPPER.length) {
   const points = [];
   const rp = FLIPPER.pivotRadius + grow;
   const rt = FLIPPER.tipRadius + grow;
@@ -107,17 +113,37 @@ function flipperOutline(dir, grow = 0) {
   }
   for (let i = 0; i <= 12; i += 1) {
     const a = -Math.PI / 2 + (i / 12) * Math.PI;
-    points.push([FLIPPER.length + Math.cos(a) * rt, Math.sin(a) * rt]);
+    points.push([length + Math.cos(a) * rt, Math.sin(a) * rt]);
   }
   return points.map(([x, z]) => [x * dir, z]);
 }
 
-function buildFlipper(dir) {
-  return extrude(flipperOutline(dir), 0, 15, [0.93, 0.92, 0.88], [1, 1, 0.98]);
+function buildFlipper(dir, length) {
+  return extrude(flipperOutline(dir, 0, length), 0, 15, [0.93, 0.92, 0.88], [1, 1, 0.98]);
 }
 
-function buildFlipperRubber(dir) {
-  return extrude(flipperOutline(dir, 2.2), 3, 11, RUBBER);
+function buildFlipperRubber(dir, length) {
+  return extrude(flipperOutline(dir, 2.2, length), 3, 11, RUBBER);
+}
+
+/** The fishing boat moored in the harbour between the slingshots: hull, wheelhouse, mast. */
+function buildBoat() {
+  const hull = [[-42, -7], [44, -7], [34, 9], [-30, 9]];
+  const mesh = extrude(hull, 0, 12, [0.1, 0.16, 0.34], [0.55, 0.36, 0.2]);
+  merge(mesh, box(24, 14, 12, [0.92, 0.9, 0.84]), 8, 12, 0);
+  merge(mesh, box(16, 4, 13, [1, 0.82, 0.42]), 8, 19, 0);
+  merge(mesh, tube([[-20, 12, 0], [-20, 48, 0]], 1.5, 6, [0.35, 0.25, 0.18]));
+  return mesh;
+}
+
+/** A raised brass rim round the compass rose in the middle of the table. */
+function buildCompassRim() {
+  const ring = [];
+  for (let i = 0; i <= 48; i += 1) {
+    const a = (i / 48) * Math.PI * 2;
+    ring.push([wx(256) + Math.cos(a) * 92, wz(650) + Math.sin(a) * 92]);
+  }
+  return wallAlong(ring, 5, 6, [1, 0.78, 0.36]);
 }
 
 /** The cabinet: wooden side walls and the back panel, standing round the playfield. */
@@ -169,13 +195,13 @@ function buildRamp(ramp) {
       const len = Math.hypot(dx, dz) || 1;
       return [p[0] - (dz / len) * offset, p[1] + 4, p[2] + (dx / len) * offset];
     });
-    merge(wire, tube(rail, 2.6, 8, CHROME));
+    merge(wire, tube(rail, 3.6, 8, CHROME));
   }
   const posts = emptyMesh();
   for (let i = 4; i < samples.length; i += 9) {
     const s = samples[i];
     if (s.h < 0.2) continue;
-    merge(posts, tube([[s.p[0], 0, s.p[2]], [s.p[0], s.p[1], s.p[2]]], 2.2, 6, CHROME));
+    merge(posts, tube([[s.p[0], 0, s.p[2]], [s.p[0], s.p[1], s.p[2]]], 3, 6, CHROME));
   }
   return { track, wire, posts };
 }
@@ -214,12 +240,9 @@ export function drawTable3d(t3, game, texture, width, height) {
   beginFrame(r, { width, height, viewProj, eye, keyDir: normalize([-0.3, 1, 0.55]), lights: frameLights(game), textureCanvas: texture, clear: [0.02, 0.03, 0.07] });
   const at = (x, y, z) => translation(x, y, z);
   const id = at(0, 0, 0);
-  drawMesh(r, m.playfield, id, { mode: 1 });
+  drawMesh(r, m.playfield, id, { mode: 1, tint: modeTint(game) });
   drawMesh(r, m.cabinet, id, { shine: 12, spec: 0.12 });
   drawMesh(r, m.lockdown, at(0, 0, H / 2 + 22), { mode: 2 });
-  // aurora light strips along the back of the cabinet, brighter in AURORA and Storm Multiball
-  const glow = rules.aurora > 0 || rules.multiball ? 1.3 : 0.85;
-  m.backLights.forEach((strip, i) => drawMesh(r, strip.mesh, at(0, strip.y + Math.sin(game.time * 0.8 + i) * 3, -H / 2 + 2), { mode: 3, tint: [glow, glow, glow] }));
   drawMesh(r, m.rails, id, { mode: 2, tint: [0.95, 0.97, 1] });
   drawMesh(r, m.posts, id, { shine: 30, spec: 0.35 });
   drawMesh(r, m.slingBody, id, { shine: 40, spec: 0.5, emissive: rules.flashes['sling-left'] || rules.flashes['sling-right'] ? [0.25, 0.2, 0.05] : [0, 0, 0] });
@@ -233,12 +256,20 @@ export function drawTable3d(t3, game, texture, width, height) {
     drawMesh(r, m.target, at(wx(t.x), 0, wz(t.y)), { shine: 30, spec: 0.5, emissive: rules.flashes[`target${i}`] ? [0.5, 0.45, 0.2] : [0.08, 0.06, 0.0] });
   });
   game.flippers.forEach((f) => {
-    const left = f.side === 'left';
-    const model = multiply(at(wx(f.px), 0, wz(f.py)), rotationY(left ? -f.angle : f.angle));
-    drawMesh(r, left ? m.flipperLeft : m.flipperRight, model, { shine: 50, spec: 0.5 });
-    drawMesh(r, left ? m.flipperRubberLeft : m.flipperRubberRight, model, { shine: 20, spec: 0.3, emissive: f.held ? [0.2, 0.08, 0.0] : [0, 0, 0] });
+    const model = multiply(at(wx(f.px), 0, wz(f.py)), rotationY(f.dir > 0 ? -f.angle : f.angle));
+    drawMesh(r, m.flippers[f.side].body, model, { shine: 50, spec: 0.5 });
+    drawMesh(r, m.flippers[f.side].rubber, model, { shine: 20, spec: 0.3, emissive: f.held ? [0.2, 0.08, 0.0] : [0, 0, 0] });
   });
   drawMesh(r, m.lighthouse, at(wx(92), 0, wz(196)), { shine: 30, spec: 0.3, emissive: [0.12, 0.1, 0.04] });
+  drawMesh(r, m.compassRim, id, { shine: 60, spec: 0.7 });
+  if (rules.postTimer > 0 && !(rules.postTimer < 3 && Math.floor(rules.postTimer * 6) % 2 === 0)) {
+    drawMesh(r, m.post, at(wx(256), 0, wz(907)), { shine: 30, spec: 0.4, emissive: [0.15, 0.04, 0.04] });
+  }
+  drawMesh(r, m.boat, at(wx(219), 0, wz(820)), { shine: 30, spec: 0.3 });
+  for (const lx of [292, 312, 332]) {
+    drawMesh(r, m.lampPost, at(wx(lx), 0, wz(800)), { shine: 20, spec: 0.2 });
+    drawMesh(r, m.lampGlobe, at(wx(lx), 32, wz(800)), { mode: 3, tint: [1.3, 1.05, 0.6] });
+  }
   const stormLit = rules.multiball || !!rules.flashes.storm;
   drawMesh(r, m.lanternBase, at(wx(256), 0, wz(664)), { mode: 0, shine: 60, spec: 0.8 });
   drawMesh(r, m.lanternCore, at(wx(256), 20, wz(664)), { mode: 3, tint: stormLit ? [1.4, 1.2, 0.9] : [0.7, 0.55, 0.35] });
@@ -249,7 +280,7 @@ export function drawTable3d(t3, game, texture, width, height) {
   for (const ball of game.balls) {
     if (!ball.live) continue;
     const lift = ball.ride ? ball.ride.height * RAMP_HEIGHT : 0;
-    drawMesh(r, m.ball, at(wx(ball.x), PHYSICS.ballRadius + lift + (ball.ride ? 1.5 : 0), wz(ball.y)), { mode: 2, tint: [1, 1, 1], shine: 80, spec: 1 });
+    drawMesh(r, m.ball, at(wx(ball.x), PHYSICS.ballRadius + lift + (ball.ride ? 1.5 : 0), wz(ball.y)), { mode: 2, tint: [1.25, 1.25, 1.3], shine: 80, spec: 1.2 });
   }
   // see-through parts last: the ramps' plastic and the lantern's glass
   for (const ramp of m.ramps) {
@@ -258,13 +289,26 @@ export function drawTable3d(t3, game, texture, width, height) {
     const amber = ramp.id === 'beacon';
     drawMesh(r, ramp.track, id, {
       tint: lit ? [0.6, 1, 0.9] : amber ? [1, 0.68, 0.25] : [0.35, 0.95, 0.85],
-      alpha: 0.62,
+      alpha: 0.78,
       shine: 60,
       spec: 0.8,
       emissive: lit ? [0.1, 0.3, 0.25] : amber ? [0.12, 0.06, 0] : [0, 0.08, 0.07],
     });
   }
   drawMesh(r, m.lanternGlass, at(wx(256), 0, wz(664)), { tint: stormLit ? [1, 0.8, 1.3] : [0.6, 0.5, 0.9], alpha: 0.55, shine: 80, spec: 1, emissive: stormLit ? [0.35, 0.2, 0.55] : [0.05, 0.03, 0.1] });
+}
+
+/**
+ * The playfield's lighting for the moment: violet pulses in Storm Multiball, cool green in AURORA,
+ * a gold flash on a jackpot, plain white light otherwise.
+ */
+function modeTint(game) {
+  const r = game.rules;
+  const pulse = 0.5 + 0.5 * Math.sin(game.time * 6);
+  if ((r.flashes.jackpot ?? 0) > 0) return [1.25, 1.12, 0.85];
+  if (r.aurora > 0) return [0.9 + 0.1 * pulse, 1.12, 1.08];
+  if (r.multiball) return [1.06 + 0.08 * pulse, 0.92, 1.18 + 0.08 * pulse];
+  return [1, 1, 1];
 }
 
 function normalize(v) {

@@ -41,8 +41,7 @@ export function tickGame(game, held, presses) {
     if (presses.start > 0) startGame(game);
     tickRules(game.rules, TICK);
     swingFlippers(game.flippers, TICK);
-    game.flippers[0].held = held.left;
-    game.flippers[1].held = held.right;
+    for (const f of game.flippers) f.held = f.side === 'left' ? held.left : held.right;
     return;
   }
   if (game.mode === 'paused') return;
@@ -185,7 +184,7 @@ function onEvent(game, type, detail) {
   }
   const added = scoreEvent(r, type, detail);
   if (type === 'bumper') s.bumper(detail.index);
-  else if (type === 'sling') s.sling();
+  else if (type === 'sling' || type === 'post') s.sling();
   else if (type === 'lane') s.lane();
   else if (type === 'target') s.target();
   else if (type === 'spinner') s.spinner();
@@ -221,8 +220,7 @@ function tickPlay(game, held, presses) {
   }
   game.shake.time = Math.max(0, game.shake.time - TICK);
   // a tilted ball plays on with dead flippers until it drains
-  game.flippers[0].held = held.left && !r.tilted;
-  game.flippers[1].held = held.right && !r.tilted;
+  for (const f of game.flippers) f.held = (f.side === 'left' ? held.left : held.right) && !r.tilted;
   if (presses.left > 0) {
     rotateLanes(r, -1);
     game.sound.flipper();
@@ -256,7 +254,7 @@ function tickPlay(game, held, presses) {
       game.sound.plunge(0.7);
     }
   }
-  const world = { balls: game.balls, rails: game.rails, flippers: game.flippers, targetsDown: r.targetsDown };
+  const world = { balls: game.balls, rails: game.rails, flippers: game.flippers, targetsDown: r.targetsDown, postUp: r.postTimer > 0 };
   const h = TICK / SUBSTEPS;
   for (let i = 0; i < SUBSTEPS; i += 1) {
     swingFlippers(game.flippers, h);

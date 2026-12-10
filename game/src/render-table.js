@@ -168,6 +168,7 @@ export function drawTable(ctx, game, flat = false) {
   ctx.restore();
 
   drawPlunger(ctx, game.plungerPull);
+  if (!flat && rules.postTimer > 0) drawHarbourPost(ctx, rules.postTimer);
   if (!flat) {
     for (const f of flippers) drawFlipper(ctx, f);
     for (const ball of balls) if (ball.live && !ball.ride) drawBall(ctx, ball);
@@ -306,5 +307,24 @@ function drawContactShadows(ctx, game) {
     const lift = ball.ride ? ball.ride.height * RAMP_LIFT : 0;
     blob(ball.x + 4 + lift * 0.3, ball.y + 6 + lift * 0.4, ball.r * (1 + lift / 60), ball.r * 0.8 * (1 + lift / 60));
   }
+  ctx.restore();
+}
+
+/** The harbour post between the flippers in the 2D view: a coral rubber post, blinking near its end. */
+function drawHarbourPost(ctx, timeLeft) {
+  if (timeLeft < 3 && Math.floor(timeLeft * 6) % 2 === 0) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,10,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(260, 914, 9, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.coral;
+  ctx.beginPath();
+  ctx.arc(256, 904, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffe3e6';
+  ctx.beginPath();
+  ctx.arc(254, 901, 3, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }

@@ -135,13 +135,10 @@ function paintLabels(ctx) {
     ctx.restore();
   };
   label('TIDE LANES · SKILL SHOT', 258, 76, 15, '#9ff7dc');
-  label('BUOY BUMPERS', 258, 368, 16, '#ffd0d6');
-  label('LAMP TARGETS', 258, 494, 14, '#ffe3a0');
   label('GULL ORBIT', 41, 380, 14, '#ffe3a0', -Math.PI / 2);
   label('OUTLANE', 41, 870, 12, '#ff9aa5', -Math.PI / 2);
   label('OUTLANE', 472, 870, 12, '#ff9aa5', -Math.PI / 2);
   label('KICKBACK', 41, 952, 11, '#ffd7dc', -Math.PI / 2);
-  label('HARBOR MISSIONS', 258, 516, 12, '#e2d4ff');
 }
 
 /** Everything that never changes, painted once at table resolution. */

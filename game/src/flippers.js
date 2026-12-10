@@ -11,6 +11,7 @@ export function createFlippers() {
     px: f.x,
     py: f.y,
     dir: f.side === 'left' ? 1 : -1,
+    length: f.length ?? FLIPPER.length,
     angle: FLIPPER.restAngle,
     omega: 0,
     held: false,
@@ -32,7 +33,7 @@ export function swingFlippers(flippers, h) {
 
 /** The flipper's tip in table units. */
 export function flipperTip(f) {
-  return { x: f.px + f.dir * Math.cos(f.angle) * FLIPPER.length, y: f.py + Math.sin(f.angle) * FLIPPER.length };
+  return { x: f.px + f.dir * Math.cos(f.angle) * f.length, y: f.py + Math.sin(f.angle) * f.length };
 }
 
 /** How far up the flipper is, 0 at rest and 1 fully raised: the renderer lights the rubber with it. */

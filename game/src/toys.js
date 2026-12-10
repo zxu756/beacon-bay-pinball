@@ -135,7 +135,7 @@ export function drawFlipper(ctx, f) {
   const tip = flipperTip(f);
   const lift = flipperLift(f);
   const angle = Math.atan2(tip.y - f.py, tip.x - f.px);
-  const len = FLIPPER.length;
+  const len = f.length;
   const outline = (c) => {
     c.beginPath();
     c.arc(0, 0, FLIPPER.pivotRadius, Math.PI / 2, -Math.PI / 2);

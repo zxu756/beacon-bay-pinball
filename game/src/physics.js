@@ -4,7 +4,7 @@
 // other balls in multiball. It never rolls dice: the same inputs always give the same ball.
 // It reports what the ball touched (bumper, lane, ramp mouth...) through `emit`; rules.js scores it.
 import { FLIPPER, PHYSICS, RAMP } from './config.js';
-import { BUMPERS, DROP_TARGETS, INLANES, ORBIT_SENSOR, OUTLANES, RAMPS, SLING_FACES, SPINNER, TOP_LANES } from './table-layout.js';
+import { BUMPERS, DROP_TARGETS, HARBOUR_POST, INLANES, ORBIT_SENSOR, OUTLANES, RAMPS, SLING_FACES, SPINNER, TOP_LANES } from './table-layout.js';
 import { flipperTip } from './flippers.js';
 
 /**
@@ -53,6 +53,10 @@ export function stepBalls(world, h, emit) {
       if (collideCapsule(ball, t.x - t.half, t.y, t.x + t.half, t.y, 4, 0.3) && hit.speed > 60) {
         emit('target', { index: i, ball });
       }
+    }
+    if (world.postUp) {
+      const post = HARBOUR_POST;
+      if (collideCapsule(ball, post.x, post.top, post.x, post.bottom, post.radius, PHYSICS.rubberBounce) && hit.speed > 150) emit('post', { ball });
     }
     for (const f of world.flippers) {
       if (collideFlipper(ball, f) && hit.speed > 260) emit('flipperHit', { side: f.side, speed: hit.speed });

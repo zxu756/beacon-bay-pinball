@@ -87,6 +87,8 @@ export const RULES = {
   maxBonusX: 6,
   extraBallAtRamps: 8,
   spinsForKickback: 15,
+  /** Seconds the harbour post stands between the flippers after T-I-D-E. */
+  postSeconds: 15,
   /** Nudges inside about two seconds swing the tilt bob past its limit. */
   tiltLimit: 2.6,
   tiltSettle: 0.9,
