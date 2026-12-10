@@ -4,7 +4,8 @@
 // the score to beat and the controls. It also lays the attract, pause, bonus-count and game-over
 // cards over the table.
 import { RULES, TABLE, VIEW } from './config.js';
-import { COLORS, lamp } from './render-table.js';
+import { COLORS } from './palette.js';
+import { lamp } from './inserts.js';
 import { project, tableCorners } from './camera.js';
 import { MISSIONS, missionStatus } from './missions.js';
 

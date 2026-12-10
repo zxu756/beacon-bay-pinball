@@ -68,7 +68,11 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus, kickback, tilt |
 | `missions.js` | the four Harbor Missions and the AURORA wizard mode |
 | `game.js` | the flow of a game: plunge, play, nudge and tilt, kickback, drain, ball save, bonus count, game over |
-| `render-table.js` | the playfield art, labels and lights, drawn flat in table units |
+| `render-table.js` | paints one frame of the playfield, flat in table units |
+| `playfield-art.js` | the art that never changes: sky, sea, compass, apron, labels, rails |
+| `inserts.js` | the insert lights: lamps, shot arrows, the AURORA insert |
+| `toys.js` | what stands up off the playfield: bumpers, slingshots, flippers, ramps, ball, plunger |
+| `palette.js` | the colours and shared drawing helpers |
 | `camera.js` | lays the flat playfield onto the screen in perspective, as seen standing at the cabinet |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
 | `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
