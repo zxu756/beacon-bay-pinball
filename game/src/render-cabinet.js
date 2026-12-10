@@ -62,6 +62,9 @@ export function drawCabinetBackground(ctx, game) {
     for (let i = 0; i < 26; i += 1) ctx.fillRect(x0 + ((i * 53 + side * 17) % Math.max(1, x1 - x0)), (i * 97) % 520, 1.6, 1.6);
     if (side === 0) drawSideLighthouse(ctx, x0 + (x1 - x0) * 0.42, 560, t);
     else drawSideMoon(ctx, x0 + (x1 - x0) * 0.5, 150);
+    // a dark glaze keeps the side art behind the playfield, never competing with it
+    ctx.fillStyle = 'rgba(3,6,18,0.42)';
+    ctx.fillRect(x0, 0, x1 - x0, VIEW.height);
     ctx.fillStyle = '#081a36';
     ctx.beginPath();
     ctx.moveTo(x0, 640);
@@ -236,6 +239,7 @@ function drawScorePanel(ctx, game) {
   text(ctx, 'BEACON BAY', x + 18, y + 40, 31, COLORS.gold, 'left', '900');
   ctx.restore();
   text(ctx, 'NIGHT HARBOUR PINBALL', x + 20, y + 58, 11, 'rgba(210,225,255,0.75)');
+  if (game.mode !== 'attract') text(ctx, `BALL ${Math.min(r.ball, RULES.ballsPerGame)} / ${RULES.ballsPerGame}`, x + w - 18, y + 58, 13, COLORS.gold, 'right');
 
   // the score display: the score, labelled, or a call-out as it happens
   const callout = r.callouts[0];
@@ -325,9 +329,8 @@ function drawScorePanel(ctx, game) {
 }
 
 /** A dark card over the middle of the table for attract, pause, bonus and game over. */
-function tableCard(ctx, h) {
+function tableCard(ctx, h, w = 400) {
   const centre = project(TABLE.width / 2 - 24, 470);
-  const w = 400;
   const x = centre.x - w / 2;
   const y = centre.y - h / 2;
   ctx.save();
@@ -366,7 +369,7 @@ function drawOverlay(ctx, game) {
     text(ctx, `× ${bonus.multiplier} BONUS MULTIPLIER`, c.x + c.w / 2, c.y + 230, 17, COLORS.aurora, 'center');
     text(ctx, `BONUS ${fmt(game.bonusShown > bonus.lines.length ? bonus.total : 0)}`, c.x + c.w / 2, c.y + 268, 26, COLORS.gold, 'center');
   } else if (game.mode === 'over') {
-    const c = tableCard(ctx, 330);
+    const c = tableCard(ctx, 330, 360);
     text(ctx, 'GAME OVER', c.x + c.w / 2, c.y + 50, 38, COLORS.gold, 'center', '900');
     text(ctx, fmt(r.score), c.x + c.w / 2, c.y + 104, 44, '#ffb347', 'center');
     const record = game.lastRank === 0 ? 'NEW HARBOR RECORD!' : game.lastRank !== null ? `HIGH SCORE #${game.lastRank + 1}` : `${fmt(game.highScores[0].score - r.score)} SHORT OF THE RECORD`;

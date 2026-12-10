@@ -1,17 +1,35 @@
-// Ramps lift the ball off the playfield: once a ball enters a ramp's mouth fast enough it rides
-// the ramp's track (up to the lighthouse or the whale, then down the wireform) at a steady speed,
-// drawn above everything else, and drops into an inlane to feed a flipper.
+// Ramps lift the ball off the playfield. A ball that enters a ramp's mouth follows the ramp's
+// track (up the plastic to the lighthouse or the whale, then down the chrome wireform), losing
+// speed as it climbs and gaining it as it falls: a strong shot makes it into the inlane, a weak one
+// stalls short of the crest and rolls back out of the mouth.
 import { RAMP } from './config.js';
 
-/** Put the ball on the ramp: from now on the ride moves it, not the physics. */
-export function startRide(ball, ramp, entrySpeed) {
-  ball.ride = { ramp, s: 0, speed: Math.max(RAMP.rideSpeed, entrySpeed * 0.7), height: 0 };
+/** Put the ball on the ramp: from now on its speed along the track moves it, not the free physics. */
+export function enterRamp(ball, ramp, entrySpeed) {
+  ball.ride = { ramp, s: 0, speed: entrySpeed * RAMP.entryKeep, height: 0, back: false };
 }
 
-/** Move a riding ball along its track; when it reaches the end, drop it into the inlane. Returns true on the drop. */
-export function advanceRide(ball, h) {
+/**
+ * Roll a ball along its ramp for one sub-step. Gravity slows it on the climb and speeds it on the
+ * wireform; a ball that stalls before the crest rolls back out of the mouth. Returns 'made' when it
+ * drops into the inlane, 'rolledBack' when it falls back out, else null.
+ */
+export function rollAlongRamp(ball, h) {
   const ride = ball.ride;
-  ride.s += ride.speed * h;
+  const before = pointOnRamp(ride.ramp, ride.s);
+  const climbing = ride.s / before.total < RAMP.crest;
+  if (ride.back) {
+    ride.speed = Math.min(RAMP.maxSpeed, ride.speed + RAMP.climbDrag * h);
+    ride.s -= ride.speed * h;
+  } else {
+    ride.speed += (climbing ? -RAMP.climbDrag : RAMP.descentPull) * h;
+    ride.speed = Math.min(RAMP.maxSpeed, ride.speed);
+    if (ride.speed <= 0) {
+      ride.back = true;
+      ride.speed = 0;
+    }
+    ride.s += ride.speed * h;
+  }
   const p = pointOnRamp(ride.ramp, ride.s);
   ball.px = ball.x;
   ball.py = ball.y;
@@ -19,13 +37,20 @@ export function advanceRide(ball, h) {
   ball.y = p.y;
   ride.height = p.height;
   ball.roll += (ride.speed * h) / ball.r;
-  if (!p.done) return false;
+  if (ride.back && ride.s <= 0) {
+    ball.vx = 0;
+    ball.vy = Math.min(ride.speed, RAMP.exitSpeed);
+    ball.ride = null;
+    return 'rolledBack';
+  }
+  if (!p.done) return null;
   const [ex, ey] = ride.ramp.exit;
   const n = Math.hypot(ex, ey);
-  ball.vx = (ex / n) * RAMP.exitSpeed;
-  ball.vy = (ey / n) * RAMP.exitSpeed;
+  const out = Math.min(ride.speed * 0.5, RAMP.exitSpeed);
+  ball.vx = (ex / n) * out;
+  ball.vy = (ey / n) * out;
   ball.ride = null;
-  return true;
+  return 'made';
 }
 
 /** The point `s` table units along the ramp's track, with its height above the playfield (0 to 1). */

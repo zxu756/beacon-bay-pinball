@@ -9,23 +9,54 @@ import { COLORS, path } from './palette.js';
 
 /** A slingshot: a white plastic triangle with a coral rubber on its kicking face. */
 export function drawSling(ctx, points, flashing) {
+  const lifted = points.map(([x, y]) => [x, y - 10]);
   ctx.save();
-  path(ctx, points);
-  ctx.closePath();
-  ctx.fillStyle = flashing ? '#fff3c4' : '#e7ecf7';
-  ctx.fill();
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = COLORS.coral;
   ctx.lineJoin = 'round';
-  ctx.stroke();
-  const [a, , c] = points;
-  ctx.fillStyle = flashing ? COLORS.gold : 'rgba(255,93,108,0.35)';
-  ctx.beginPath();
-  ctx.moveTo(a[0] + (c[0] - a[0]) * 0.2, a[1] + (c[1] - a[1]) * 0.2);
-  ctx.lineTo(a[0] + (c[0] - a[0]) * 0.8, a[1] + (c[1] - a[1]) * 0.8);
-  ctx.lineTo((a[0] + points[1][0] + c[0]) / 3, (a[1] + points[1][1] + c[1]) / 3);
+  // shadow and the plastic's side walls, standing 10 units off the playfield
+  ctx.fillStyle = 'rgba(0,0,10,0.45)';
+  path(ctx, points.map(([x, y]) => [x + 5, y + 6]));
   ctx.closePath();
   ctx.fill();
+  for (let i = 0; i < 3; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % 3];
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.lineTo(b[0], b[1] - 10);
+    ctx.lineTo(a[0], a[1] - 10);
+    ctx.closePath();
+    ctx.fillStyle = flashing ? '#d8a13a' : '#9fa9bf';
+    ctx.fill();
+  }
+  // the top plastic: a lit insert under clear plastic
+  path(ctx, lifted);
+  ctx.closePath();
+  const [a, b, c] = lifted;
+  const g = ctx.createLinearGradient(a[0], a[1], c[0], c[1]);
+  g.addColorStop(0, flashing ? '#fff7d0' : '#f4f7ff');
+  g.addColorStop(1, flashing ? '#ffd36a' : '#c9d3ea');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = flashing ? COLORS.gold : 'rgba(255,93,108,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(a[0] + (c[0] - a[0]) * 0.22 + 4, a[1] + (c[1] - a[1]) * 0.22);
+  ctx.lineTo(a[0] + (c[0] - a[0]) * 0.78 + 4, a[1] + (c[1] - a[1]) * 0.78);
+  ctx.lineTo((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3);
+  ctx.closePath();
+  ctx.fill();
+  // the rubber ring around it, its kicking face thicker
+  ctx.strokeStyle = '#2a0b12';
+  ctx.lineWidth = 9;
+  path(ctx, lifted);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.strokeStyle = flashing ? '#ffe08a' : COLORS.coral;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -54,6 +85,16 @@ export function drawBumper(ctx, base, flashing, index) {
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
   ctx.fill();
+  // chrome ring round the cap
+  const rim = ctx.createLinearGradient(b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r);
+  rim.addColorStop(0, '#ffffff');
+  rim.addColorStop(0.5, '#8d98ad');
+  rim.addColorStop(1, '#e8eef8');
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, b.r - 1.5, 0, Math.PI * 2);
+  ctx.stroke();
   if (flashing) {
     const halo = ctx.createRadialGradient(b.x, b.y, b.r * 0.5, b.x, b.y, b.r * 2.2);
     halo.addColorStop(0, 'rgba(255,214,110,0.8)');
@@ -118,7 +159,11 @@ export function drawFlipper(ctx, f) {
   ctx.translate(f.px, f.py);
   ctx.rotate(angle);
   outline(ctx);
-  ctx.fillStyle = '#f5f2ea';
+  const body = ctx.createLinearGradient(0, -FLIPPER.pivotRadius, 0, FLIPPER.pivotRadius);
+  body.addColorStop(0, '#ffffff');
+  body.addColorStop(0.55, '#ece6d8');
+  body.addColorStop(1, '#bdb6a6');
+  ctx.fillStyle = body;
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
@@ -226,15 +271,16 @@ export function drawRamp(ctx, ramp, lit, accent) {
   }
   // the climb: clear plastic with a raised side wall and chrome edges
   const lifted = climb.map((p) => [p.lx, p.ly]);
-  ctx.strokeStyle = lit ? 'rgba(40,120,110,0.55)' : 'rgba(30,70,120,0.55)';
-  ctx.lineWidth = 28;
+  const amber = accent === COLORS.gold;
+  ctx.strokeStyle = lit ? 'rgba(40,120,110,0.95)' : amber ? 'rgba(120,64,10,0.92)' : 'rgba(8,78,84,0.92)';
+  ctx.lineWidth = 30;
   path(ctx, lifted.map(([x, y]) => [x, y + 5]));
   ctx.stroke();
   if (lit) {
     ctx.shadowColor = accent;
     ctx.shadowBlur = 18;
   }
-  ctx.strokeStyle = lit ? 'rgba(150,255,225,0.42)' : 'rgba(130,215,255,0.26)';
+  ctx.strokeStyle = lit ? 'rgba(150,255,225,0.7)' : amber ? 'rgba(255,178,64,0.72)' : 'rgba(80,230,205,0.6)';
   ctx.lineWidth = 26;
   path(ctx, lifted);
   ctx.stroke();
@@ -251,7 +297,7 @@ export function drawRamp(ctx, ramp, lit, accent) {
   }
   // the descent: a chrome wireform, two rails with ties
   const rail = wire.map((p) => [p.lx, p.ly]);
-  for (const [offset, color, width] of [[-8, '#5d6a80', 4.5], [8, '#5d6a80', 4.5], [-8, lit ? accent : '#e8f0fb', 2.5], [8, lit ? accent : '#e8f0fb', 2.5]]) {
+  for (const [offset, color, width] of [[-9, '#3a4458', 6.5], [9, '#3a4458', 6.5], [-9, lit ? accent : '#f4f8ff', 3.5], [9, lit ? accent : '#f4f8ff', 3.5]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     path(ctx, offsetPath(rail, offset));
@@ -259,8 +305,8 @@ export function drawRamp(ctx, ramp, lit, accent) {
   }
   ctx.strokeStyle = 'rgba(220,232,248,0.8)';
   ctx.lineWidth = 1.5;
-  const left = offsetPath(rail, -8);
-  const right = offsetPath(rail, 8);
+  const left = offsetPath(rail, -9);
+  const right = offsetPath(rail, 9);
   for (let n = 1; n < rail.length; n += 3) {
     ctx.beginPath();
     ctx.moveTo(left[n][0], left[n][1]);
@@ -365,6 +411,69 @@ export function drawWhale(ctx, x, y, s) {
   ctx.fillStyle = '#e9f6ff';
   ctx.beginPath();
   ctx.arc(-30, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * The Storm Lantern in the middle of the table: a brass base and a glass dome standing off the
+ * compass, glowing violet while Storm Multiball runs and when it flashes.
+ */
+export function drawStormLantern(ctx, x, y, lit, time) {
+  const top = y - 22;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,10,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(x + 5, y + 6, 24, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (lit) {
+    const halo = ctx.createRadialGradient(x, top, 4, x, top, 70);
+    halo.addColorStop(0, 'rgba(190,150,255,0.85)');
+    halo.addColorStop(1, 'rgba(190,150,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, top, 70, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const brass = ctx.createLinearGradient(x - 22, 0, x + 22, 0);
+  brass.addColorStop(0, '#7a5718');
+  brass.addColorStop(0.45, '#ffe6a0');
+  brass.addColorStop(1, '#8a641c');
+  ctx.fillStyle = brass;
+  ctx.fillRect(x - 21, y - 8, 42, 10);
+  ctx.fillRect(x - 15, top - 18, 30, 6);
+  const glass = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
+  glass.addColorStop(0, lit ? '#8f63ff' : '#2b2260');
+  glass.addColorStop(0.5, lit ? '#f1e6ff' : '#6a5aa8');
+  glass.addColorStop(1, lit ? '#7a4fe8' : '#221a4e');
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.moveTo(x - 15, y - 8);
+  ctx.quadraticCurveTo(x - 19, top, x - 13, top - 12);
+  ctx.lineTo(x + 13, top - 12);
+  ctx.quadraticCurveTo(x + 19, top, x + 15, y - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#c8932f';
+  ctx.lineWidth = 2;
+  for (const dx of [-8, 0, 8]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx, top - 12);
+    ctx.lineTo(x + dx, y - 8);
+    ctx.stroke();
+  }
+  // the flame inside
+  const flicker = lit ? 1 + Math.sin(time * 18) * 0.12 : 0.7;
+  ctx.fillStyle = lit ? '#fff4c2' : 'rgba(255,220,150,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(x, top + 2, 4 * flicker, 8 * flicker, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = brass;
+  ctx.beginPath();
+  ctx.moveTo(x - 17, top - 18);
+  ctx.lineTo(x, top - 30);
+  ctx.lineTo(x + 17, top - 18);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
 }

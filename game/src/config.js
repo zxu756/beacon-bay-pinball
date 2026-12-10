@@ -59,10 +59,16 @@ export const PLUNGER = {
 };
 
 export const RAMP = {
-  /** A ball slower than this up a ramp's mouth rolls back out. */
+  /** A ball slower than this at a ramp's mouth never gets onto the plastic. */
   minEntrySpeed: 640,
-  rideSpeed: 980,
-  exitSpeed: 420,
+  /** Share of the entry speed the ball keeps on the plastic, its slowing on the climb and gain on the wireform. */
+  entryKeep: 0.82,
+  climbDrag: 1100,
+  descentPull: 650,
+  maxSpeed: 1500,
+  /** Where the crest is, as a share of the track's length. */
+  crest: 0.43,
+  exitSpeed: 520,
 };
 
 export const RULES = {

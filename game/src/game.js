@@ -6,7 +6,7 @@ import { NUDGE, PHYSICS, PLUNGER, RULES } from './config.js';
 import { buildRails, SHOOTER } from './table-layout.js';
 import { createFlippers, swingFlippers } from './flippers.js';
 import { createBall, stepBalls } from './physics.js';
-import { advanceRide, startRide } from './ramps.js';
+import { enterRamp, rollAlongRamp } from './ramps.js';
 import { bonusLines, callout, createRules, endMultiball, nudgeTiltBob, rotateLanes, scoreEvent, startBallRules, tickRules } from './rules.js';
 import { loadHighScores, recordHighScore } from './highscores.js';
 import { sounds } from './audio.js';
@@ -153,7 +153,7 @@ function onEvent(game, type, detail) {
   const r = game.rules;
   const s = game.sound;
   if (type === 'rampEnter') {
-    startRide(detail.ball, detail.ramp, detail.speed);
+    enterRamp(detail.ball, detail.ramp, detail.speed);
     s.rampUp();
     return;
   }
@@ -264,7 +264,9 @@ function tickPlay(game, held, presses) {
     for (const ball of game.balls) {
       if (ball.live && ball.ride) {
         const ramp = ball.ride.ramp;
-        if (advanceRide(ball, h)) emit('rampMade', { ball, ramp });
+        const result = rollAlongRamp(ball, h);
+        if (result === 'made') emit('rampMade', { ball, ramp });
+        else if (result === 'rolledBack') emit('rampReject', { ball, ramp });
       }
     }
   }

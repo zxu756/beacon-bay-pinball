@@ -12,29 +12,108 @@ function playfieldOutline() {
   return [...topArc(), [540, 1000], [22, 1000], ...OUTER_LEFT.slice().reverse()];
 }
 
-/** The compass rose painted in the middle of the table, under the bonus-multiplier lights. */
+/** The brass compass rose in the middle of the table: a dark plate, brass rings and points. */
 function drawCompass(ctx, x, y, r) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.globalAlpha = 0.5;
-  ctx.strokeStyle = 'rgba(150,210,255,0.5)';
-  ctx.lineWidth = 2;
+  const plate = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.05);
+  plate.addColorStop(0, 'rgba(40,70,130,0.85)');
+  plate.addColorStop(1, 'rgba(10,22,52,0.9)');
+  ctx.fillStyle = plate;
   ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.arc(0, 0, r * 1.05, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [radius, width] of [[r * 1.05, 6], [r * 0.74, 3]]) {
+    const brass = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    brass.addColorStop(0, '#fff0b8');
+    brass.addColorStop(0.45, '#c8932f');
+    brass.addColorStop(1, '#7a5718');
+    ctx.strokeStyle = brass;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 24; i += 1) {
+    const a = (i * Math.PI) / 12;
+    ctx.fillStyle = '#e8c46a';
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
   for (let i = 0; i < 8; i += 1) {
     const a = (i * Math.PI) / 4;
-    const long = i % 2 === 0 ? r * 0.98 : r * 0.6;
+    const long = i % 2 === 0 ? r * 0.98 : r * 0.62;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * long, Math.sin(a) * long);
-    ctx.lineTo(Math.cos(a + 0.22) * r * 0.16, Math.sin(a + 0.22) * r * 0.16);
-    ctx.lineTo(Math.cos(a - 0.22) * r * 0.16, Math.sin(a - 0.22) * r * 0.16);
+    ctx.lineTo(Math.cos(a + 0.24) * r * 0.18, Math.sin(a + 0.24) * r * 0.18);
+    ctx.lineTo(Math.cos(a - 0.24) * r * 0.18, Math.sin(a - 0.24) * r * 0.18);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,214,120,0.55)' : 'rgba(120,200,255,0.4)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,210,110,0.75)' : 'rgba(120,200,255,0.55)';
     ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The harbour painted between the slingshots: a lit horizon, a fishing boat, the quay and its lamps. */
+function drawHarbourScene(ctx) {
+  ctx.save();
+  const glow = ctx.createLinearGradient(0, 770, 0, 850);
+  glow.addColorStop(0, 'rgba(255,170,80,0)');
+  glow.addColorStop(0.55, 'rgba(255,170,80,0.32)');
+  glow.addColorStop(1, 'rgba(20,40,80,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.moveTo(162, 790);
+  ctx.lineTo(350, 790);
+  ctx.lineTo(350, 850);
+  ctx.lineTo(162, 850);
+  ctx.closePath();
+  ctx.fill();
+  // the quay with three lamp posts
+  ctx.fillStyle = '#0b1630';
+  ctx.fillRect(282, 818, 66, 10);
+  for (const lx of [292, 312, 332]) {
+    ctx.fillStyle = '#0b1630';
+    ctx.fillRect(lx - 1.5, 796, 3, 22);
+    const halo = ctx.createRadialGradient(lx, 795, 1, lx, 795, 12);
+    halo.addColorStop(0, 'rgba(255,214,120,0.95)');
+    halo.addColorStop(1, 'rgba(255,214,120,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(lx, 795, 12, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // a fishing boat with a lit wheelhouse
+  ctx.fillStyle = '#0a1430';
+  ctx.beginPath();
+  ctx.moveTo(176, 818);
+  ctx.lineTo(262, 818);
+  ctx.lineTo(250, 834);
+  ctx.lineTo(190, 834);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(214, 800, 26, 18);
+  ctx.fillRect(196, 778, 2.5, 40);
+  ctx.strokeStyle = '#0a1430';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(197, 780);
+  ctx.lineTo(176, 818);
+  ctx.moveTo(197, 780);
+  ctx.lineTo(250, 818);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd27a';
+  ctx.fillRect(219, 805, 7, 6);
+  ctx.fillRect(229, 805, 7, 6);
+  // reflections on the water
+  ctx.strokeStyle = 'rgba(255,200,110,0.5)';
+  ctx.lineWidth = 2;
+  for (const [x, y, w] of [[222, 840, 14], [292, 836, 6], [312, 840, 8], [332, 836, 6], [204, 846, 30]]) {
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y);
+    ctx.lineTo(x + w / 2, y);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -59,12 +138,8 @@ function paintLabels(ctx) {
   label('BUOY BUMPERS', 258, 368, 16, '#ffd0d6');
   label('LAMP TARGETS', 258, 494, 14, '#ffe3a0');
   label('GULL ORBIT', 41, 380, 14, '#ffe3a0', -Math.PI / 2);
-  label('SPINNER', 41, 476, 11, '#dbe9ff');
   label('OUTLANE', 41, 870, 12, '#ff9aa5', -Math.PI / 2);
   label('OUTLANE', 472, 870, 12, '#ff9aa5', -Math.PI / 2);
-  label('INLANE', 80, 812, 10, '#bfe9ff', -Math.PI / 2);
-  label('INLANE', 432, 812, 10, '#bfe9ff', -Math.PI / 2);
-  label('PLUNGE', 516, 900, 12, '#dbe9ff', -Math.PI / 2);
   label('KICKBACK', 41, 952, 11, '#ffd7dc', -Math.PI / 2);
   label('HARBOR MISSIONS', 258, 516, 12, '#e2d4ff');
 }
@@ -139,7 +214,8 @@ export function paintStaticArt() {
     ctx.stroke();
   }
 
-  drawCompass(ctx, 256, 640, 92);
+  drawCompass(ctx, 256, 650, 90);
+  drawHarbourScene(ctx);
 
   // lane guide paint under the top lanes
   ctx.fillStyle = 'rgba(10,20,50,0.55)';

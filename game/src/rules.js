@@ -91,7 +91,7 @@ export function scoreEvent(rules, type, detail) {
       return 0;
     case 'spinner': {
       const spins = Math.max(1, Math.round(detail.speed / 90));
-      award(rules, P.spinner * spins, 41, 470, `SPIN ${(P.spinner * spins).toLocaleString('en-US')}`);
+      award(rules, P.spinner * spins);
       flash(rules, 'spinner', Math.min(1.2, spins * 0.08));
       rules.spins += spins;
       if (!rules.kickbackLit && rules.spins >= RULES.spinsForKickback) {
@@ -105,9 +105,10 @@ export function scoreEvent(rules, type, detail) {
       makeOrbit(rules, 280, 70);
       return 0;
     case 'rampMade': {
+      // the ramp's score floats up from its crest, above the playfield, not over the inlane
       const ramp = detail.ramp;
-      const end = ramp.path[ramp.path.length - 1];
-      return makeRamp(rules, ramp, end[0], end[1] - 30);
+      const crest = ramp.path[3];
+      return makeRamp(rules, ramp, crest[0] + (ramp.id === 'beacon' ? 40 : -40), crest[1] + 40);
     }
     default:
       return 0;
@@ -119,7 +120,8 @@ const P = RULES.points;
 /** Add points (times nothing: multipliers are applied by the caller) and float them where they were won. */
 function award(rules, points, x, y, label) {
   rules.score += points;
-  if (x === undefined) return;
+  // only scores worth reading float up: small switch points would only hide the shots
+  if (x === undefined || (points < 10000 && label === undefined)) return;
   // a popup landing on a fresh one stacks above it, so two scores never print over each other
   let top = y;
   for (let pass = 0; pass < 3; pass += 1) {

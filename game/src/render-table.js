@@ -10,7 +10,7 @@ import { MISSIONS } from './missions.js';
 import { COLORS, path } from './palette.js';
 import { arrowInsert, drawAuroraInsert, drawAuroraSky, lamp } from './inserts.js';
 import { paintStaticArt } from './playfield-art.js';
-import { RAMP_LIFT, drawBall, drawBumper, drawFlipper, drawLighthouse, drawPlunger, drawRamp, drawSling, drawWhale, liftedOnRamp } from './toys.js';
+import { RAMP_LIFT, drawBall, drawBumper, drawFlipper, drawLighthouse, drawPlunger, drawRamp, drawSling, drawStormLantern, drawWhale, liftedOnRamp } from './toys.js';
 
 /**
  * Draw the whole playfield for this frame. `game` carries balls, flippers, rules (lights and flashes),
@@ -64,10 +64,10 @@ export function drawTable(ctx, game) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
     lamp(ctx, 256 + Math.cos(a) * 72, 652 + Math.sin(a) * 72, 13, COLORS.aurora, rules.bonusX >= i, `${i}X`);
   }
-  lamp(ctx, 256, 652, 19, COLORS.violet, rules.multiball ? blink : !!flashes.storm, '⚡');
+  drawStormLantern(ctx, 256, 660, rules.multiball || !!flashes.storm, time);
   ctx.fillStyle = 'rgba(230,240,255,0.9)';
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
-  ctx.fillText('STORM', 256, 688);
+  ctx.fillText('STORM', 256, 690);
   // the four harbor missions, and AURORA once all four are done
   MISSIONS.forEach((m, i) => {
     const active = rules.mission && rules.mission.index === i;
@@ -97,14 +97,26 @@ export function drawTable(ctx, game) {
 
   // posts, slings, bumpers
   for (const x of LANE_POSTS) {
-    ctx.strokeStyle = COLORS.coral;
-    ctx.lineWidth = 10;
+    // a lane guide: a rubber-wrapped wall with a chrome cap at each end
     ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,0,10,0.45)';
+    ctx.lineWidth = 11;
+    path(ctx, [[x + 4, LANE_TOP + 6], [x + 4, LANE_BOTTOM + 6]]);
+    ctx.stroke();
+    ctx.strokeStyle = '#7a1d2a';
+    ctx.lineWidth = 11;
     path(ctx, [[x, LANE_TOP], [x, LANE_BOTTOM]]);
     ctx.stroke();
-    ctx.strokeStyle = '#ffe3e6';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = COLORS.coral;
+    ctx.lineWidth = 7;
+    path(ctx, [[x - 1, LANE_TOP - 2], [x - 1, LANE_BOTTOM - 2]]);
     ctx.stroke();
+    for (const y of [LANE_TOP - 2, LANE_BOTTOM - 2]) {
+      ctx.fillStyle = '#e8eef8';
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   drawSling(ctx, SLING_LEFT, !!flashes['sling-left']);
   drawSling(ctx, SLING_RIGHT, !!flashes['sling-right']);

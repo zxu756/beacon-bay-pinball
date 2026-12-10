@@ -64,7 +64,7 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `table-layout.js` | the playfield geometry the ball hits and the renderer paints |
 | `physics.js` | ball motion in 1/480 s sub-steps; rails, bumpers, slingshots, targets, flippers, switches |
 | `flippers.js` | flipper swing: snaps up in about 30 ms |
-| `ramps.js` | rides a ball up a ramp and drops it into an inlane |
+| `ramps.js` | rolls a ball up a ramp (it slows on the climb and rolls back if too weak) and drops it into an inlane |
 | `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus, kickback, tilt |
 | `missions.js` | the four Harbor Missions and the AURORA wizard mode |
 | `game.js` | the flow of a game: plunge, play, nudge and tilt, kickback, drain, ball save, bonus count, game over |
