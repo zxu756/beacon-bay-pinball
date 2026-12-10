@@ -4,6 +4,27 @@
 // renderer paints it, so what you see is exactly what the ball hits.
 import { PHYSICS } from './config.js';
 
+/** Every fixed collision piece of the table, built once. Drop targets and flippers move, so they live elsewhere. */
+export function buildRails() {
+  const pieces = [
+    ...rail(topArc(), 2, 'rail'),
+    ...rail(OUTER_LEFT, 2, 'rail'),
+    ...rail(ORBIT_GUIDE, 5, 'rail'),
+    ...rail(SHOOTER_OUTER, 2, 'rail'),
+    ...rail(SHOOTER_DIVIDER, 3, 'rail'),
+    ...rail(SHOOTER_FLOOR, 2, 'rail'),
+    ...rail(INLANE_LEFT, 4, 'rail'),
+    ...rail(INLANE_RIGHT, 4, 'rail'),
+    ...rail([SLING_LEFT[0], SLING_LEFT[1], SLING_LEFT[2]], 4, 'rubber'),
+    ...rail([SLING_RIGHT[0], SLING_RIGHT[1], SLING_RIGHT[2]], 4, 'rubber'),
+  ];
+  for (const ramp of RAMPS) for (const [a, b] of ramp.walls) pieces.push(...rail([a, b], 4, 'rail'));
+  for (const x of LANE_POSTS) pieces.push(...rail([[x, LANE_TOP], [x, LANE_BOTTOM]], 5, 'rubber'));
+  const gate = SHOOTER.gate;
+  pieces.push({ ax: gate.ax, ay: gate.ay, bx: gate.bx, by: gate.by, radius: 2, kind: 'gate', bounce: 0.2, passIfMovingUp: true });
+  return pieces;
+}
+
 /** The playfield's centre line: left and right halves mirror around it below the ramps. */
 export const CENTER_X = 256;
 
@@ -92,27 +113,6 @@ export const FLIPPERS = [
 
 /** The plunger lane: where a new ball waits and the one-way gate that keeps play out of it. */
 export const SHOOTER = { x: 516, restY: 950 - PHYSICS.ballRadius, gate: { ax: 540, ay: 298, bx: 492, by: 342 } };
-
-/** Every fixed collision piece of the table, built once. Drop targets and flippers move, so they live elsewhere. */
-export function buildRails() {
-  const pieces = [
-    ...rail(topArc(), 2, 'rail'),
-    ...rail(OUTER_LEFT, 2, 'rail'),
-    ...rail(ORBIT_GUIDE, 5, 'rail'),
-    ...rail(SHOOTER_OUTER, 2, 'rail'),
-    ...rail(SHOOTER_DIVIDER, 3, 'rail'),
-    ...rail(SHOOTER_FLOOR, 2, 'rail'),
-    ...rail(INLANE_LEFT, 4, 'rail'),
-    ...rail(INLANE_RIGHT, 4, 'rail'),
-    ...rail([SLING_LEFT[0], SLING_LEFT[1], SLING_LEFT[2]], 4, 'rubber'),
-    ...rail([SLING_RIGHT[0], SLING_RIGHT[1], SLING_RIGHT[2]], 4, 'rubber'),
-  ];
-  for (const ramp of RAMPS) for (const [a, b] of ramp.walls) pieces.push(...rail([a, b], 4, 'rail'));
-  for (const x of LANE_POSTS) pieces.push(...rail([[x, LANE_TOP], [x, LANE_BOTTOM]], 5, 'rubber'));
-  const gate = SHOOTER.gate;
-  pieces.push({ ax: gate.ax, ay: gate.ay, bx: gate.bx, by: gate.by, radius: 2, kind: 'gate', bounce: 0.2, passIfMovingUp: true });
-  return pieces;
-}
 
 /** The kicking face of each slingshot: the long side that faces up-field toward the flippers. */
 export const SLING_FACES = [

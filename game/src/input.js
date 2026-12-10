@@ -4,12 +4,6 @@
 // to launch. X, C and V nudge the cabinet (mind the tilt). P pauses, M mutes. Presses are
 // counted, so a tap that starts and ends inside one frame still flips.
 
-const LEFT_KEYS = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft']);
-const RIGHT_KEYS = new Set(['Slash', 'ShiftRight', 'ArrowRight']);
-const PLUNGE_KEYS = new Set(['Space', 'ArrowDown', 'Enter']);
-/** Nudge the cabinet: X shoves from the left, V from the right, C from the front. */
-const NUDGE_KEYS = { KeyX: 'nudgeLeft', KeyC: 'nudgeUp', KeyV: 'nudgeRight' };
-
 export function createInput(target) {
   const keys = { left: false, right: false, plunge: false };
   const mouse = { left: false, right: false, middle: false };
@@ -82,3 +76,9 @@ export function createInput(target) {
 
   return { held, takePresses };
 }
+
+const LEFT_KEYS = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft']);
+const RIGHT_KEYS = new Set(['Slash', 'ShiftRight', 'ArrowRight']);
+const PLUNGE_KEYS = new Set(['Space', 'ArrowDown', 'Enter']);
+/** Nudge the cabinet: X shoves from the left, V from the right, C from the front. */
+const NUDGE_KEYS = { KeyX: 'nudgeLeft', KeyC: 'nudgeUp', KeyV: 'nudgeRight' };

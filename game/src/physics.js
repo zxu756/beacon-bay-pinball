@@ -7,11 +7,74 @@ import { FLIPPER, PHYSICS, RAMP } from './config.js';
 import { BUMPERS, DROP_TARGETS, INLANES, ORBIT_SENSOR, OUTLANES, RAMPS, SLING_FACES, SPINNER, TOP_LANES } from './table-layout.js';
 import { flipperTip } from './flippers.js';
 
-const hit = { speed: 0, nx: 0, ny: 0 };
+/**
+ * Advance every ball on the table by one sub-step of `h` seconds and resolve its contacts.
+ * `world` holds rails, flippers, the drop-target states and the bumper flash timers.
+ */
+export function stepBalls(world, h, emit) {
+  const balls = world.balls;
+  for (const ball of balls) {
+    if (!ball.live || ball.ride) continue;
+    ball.px = ball.x;
+    ball.py = ball.y;
+    ball.vy += PHYSICS.gravity * h;
+    const drag = 1 - PHYSICS.drag * h;
+    ball.vx *= drag;
+    ball.vy *= drag;
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (speed > PHYSICS.maxSpeed) {
+      ball.vx *= PHYSICS.maxSpeed / speed;
+      ball.vy *= PHYSICS.maxSpeed / speed;
+    }
+    ball.x += ball.vx * h;
+    ball.y += ball.vy * h;
+    ball.roll += (speed * h) / ball.r;
+
+    for (const piece of world.rails) {
+      if (piece.passIfMovingUp && ball.vy < 0) continue;
+      collideCapsule(ball, piece.ax, piece.ay, piece.bx, piece.by, piece.radius, piece.bounce);
+    }
+    for (let i = 0; i < BUMPERS.length; i += 1) {
+      const b = BUMPERS[i];
+      if (resolveContact(ball, b.x, b.y, b.r, PHYSICS.rubberBounce)) {
+        kick(ball, PHYSICS.bumperKick);
+        emit('bumper', { index: i, ball });
+      }
+    }
+    for (const face of SLING_FACES) {
+      if (collideCapsule(ball, face.ax, face.ay, face.bx, face.by, 4, PHYSICS.rubberBounce) && hit.speed > PHYSICS.slingTrigger) {
+        kick(ball, PHYSICS.slingKick);
+        emit('sling', { side: face.side, ball });
+      }
+    }
+    for (let i = 0; i < DROP_TARGETS.length; i += 1) {
+      if (world.targetsDown[i]) continue;
+      const t = DROP_TARGETS[i];
+      if (collideCapsule(ball, t.x - t.half, t.y, t.x + t.half, t.y, 4, 0.3) && hit.speed > 60) {
+        emit('target', { index: i, ball });
+      }
+    }
+    for (const f of world.flippers) {
+      if (collideFlipper(ball, f) && hit.speed > 260) emit('flipperHit', { side: f.side, speed: hit.speed });
+    }
+    senseSwitches(ball, world, emit);
+    if (ball.y > PHYSICS.drainY) {
+      ball.live = false;
+      emit('drain', { ball });
+    }
+  }
+  for (let i = 0; i < balls.length; i += 1) {
+    for (let j = i + 1; j < balls.length; j += 1) {
+      if (balls[i].live && balls[j].live && !balls[i].ride && !balls[j].ride) collideBalls(balls[i], balls[j]);
+    }
+  }
+}
 
 export function createBall(x, y, vx = 0, vy = 0) {
   return { x, y, vx, vy, r: PHYSICS.ballRadius, px: x, py: y, ride: null, live: true, touching: new Set(), roll: 0 };
 }
+
+const hit = { speed: 0, nx: 0, ny: 0 };
 
 /** The point of segment ab nearest p, as its fraction t along ab. */
 function nearestT(px, py, ax, ay, bx, by) {
@@ -139,69 +202,6 @@ function senseSwitches(ball, world, emit) {
         ball.vy = Math.abs(ball.vy) * 0.45;
         emit('rampReject', { ball, ramp });
       }
-    }
-  }
-}
-
-/**
- * Advance every ball on the table by one sub-step of `h` seconds and resolve its contacts.
- * `world` holds rails, flippers, the drop-target states and the bumper flash timers.
- */
-export function stepBalls(world, h, emit) {
-  const balls = world.balls;
-  for (const ball of balls) {
-    if (!ball.live || ball.ride) continue;
-    ball.px = ball.x;
-    ball.py = ball.y;
-    ball.vy += PHYSICS.gravity * h;
-    const drag = 1 - PHYSICS.drag * h;
-    ball.vx *= drag;
-    ball.vy *= drag;
-    const speed = Math.hypot(ball.vx, ball.vy);
-    if (speed > PHYSICS.maxSpeed) {
-      ball.vx *= PHYSICS.maxSpeed / speed;
-      ball.vy *= PHYSICS.maxSpeed / speed;
-    }
-    ball.x += ball.vx * h;
-    ball.y += ball.vy * h;
-    ball.roll += (speed * h) / ball.r;
-
-    for (const piece of world.rails) {
-      if (piece.passIfMovingUp && ball.vy < 0) continue;
-      collideCapsule(ball, piece.ax, piece.ay, piece.bx, piece.by, piece.radius, piece.bounce);
-    }
-    for (let i = 0; i < BUMPERS.length; i += 1) {
-      const b = BUMPERS[i];
-      if (resolveContact(ball, b.x, b.y, b.r, PHYSICS.rubberBounce)) {
-        kick(ball, PHYSICS.bumperKick);
-        emit('bumper', { index: i, ball });
-      }
-    }
-    for (const face of SLING_FACES) {
-      if (collideCapsule(ball, face.ax, face.ay, face.bx, face.by, 4, PHYSICS.rubberBounce) && hit.speed > PHYSICS.slingTrigger) {
-        kick(ball, PHYSICS.slingKick);
-        emit('sling', { side: face.side, ball });
-      }
-    }
-    for (let i = 0; i < DROP_TARGETS.length; i += 1) {
-      if (world.targetsDown[i]) continue;
-      const t = DROP_TARGETS[i];
-      if (collideCapsule(ball, t.x - t.half, t.y, t.x + t.half, t.y, 4, 0.3) && hit.speed > 60) {
-        emit('target', { index: i, ball });
-      }
-    }
-    for (const f of world.flippers) {
-      if (collideFlipper(ball, f) && hit.speed > 260) emit('flipperHit', { side: f.side, speed: hit.speed });
-    }
-    senseSwitches(ball, world, emit);
-    if (ball.y > PHYSICS.drainY) {
-      ball.live = false;
-      emit('drain', { ball });
-    }
-  }
-  for (let i = 0; i < balls.length; i += 1) {
-    for (let j = i + 1; j < balls.length; j += 1) {
-      if (balls[i].live && balls[j].live && !balls[i].ride && !balls[j].ride) collideBalls(balls[i], balls[j]);
     }
   }
 }

@@ -10,12 +10,6 @@ import { drawCabinet, drawCabinetBackground } from './render-cabinet.js';
 import { blitTable, createCamera } from './camera.js';
 import { toggleMute, wakeAudio } from './audio.js';
 
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const input = createInput(canvas);
-const game = createGame();
-const camera = createCamera();
-
 /** Fit the cabinet to the window at the screen's pixel density, letterboxed. */
 function fitCanvas() {
   const ratio = window.devicePixelRatio || 1;
@@ -40,10 +34,6 @@ function paint() {
   drawCabinet(ctx, game);
 }
 
-const NO_PRESSES = { left: 0, right: 0, start: 0, pause: 0, mute: 0, nudgeLeft: 0, nudgeUp: 0, nudgeRight: 0 };
-let pending = { ...NO_PRESSES };
-let last = null;
-let lag = 0;
 function frame(now) {
   if (last === null) last = now;
   lag = Math.min(lag + (now - last) / 1000, 0.25);
@@ -61,6 +51,17 @@ function frame(now) {
   paint();
   requestAnimationFrame(frame);
 }
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+const game = createGame();
+const camera = createCamera();
+
+const NO_PRESSES = { left: 0, right: 0, start: 0, pause: 0, mute: 0, nudgeLeft: 0, nudgeUp: 0, nudgeRight: 0 };
+let pending = { ...NO_PRESSES };
+let last = null;
+let lag = 0;
 
 window.addEventListener('resize', fitCanvas);
 fitCanvas();

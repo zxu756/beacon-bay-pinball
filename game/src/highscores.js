@@ -2,14 +2,6 @@
 // harbour crew's scores to chase; storage that is off (a private window) keeps them for the visit.
 import { BEST_KEY } from './config.js';
 
-const CREW = [
-  { name: 'KEEPER', score: 3000000 },
-  { name: 'GULL', score: 2000000 },
-  { name: 'SKIPPER', score: 1250000 },
-  { name: 'DECKHAND', score: 750000 },
-  { name: 'HERRING', score: 300000 },
-];
-
 export function loadHighScores() {
   try {
     const saved = JSON.parse(window.localStorage.getItem(BEST_KEY) ?? 'null');
@@ -33,3 +25,11 @@ export function recordHighScore(table, score) {
   }
   return rank;
 }
+
+const CREW = [
+  { name: 'KEEPER', score: 3000000 },
+  { name: 'GULL', score: 2000000 },
+  { name: 'SKIPPER', score: 1250000 },
+  { name: 'DECKHAND', score: 750000 },
+  { name: 'HERRING', score: 300000 },
+];

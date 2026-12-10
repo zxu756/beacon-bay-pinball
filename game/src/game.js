@@ -11,9 +11,6 @@ import { bonusLines, callout, createRules, endMultiball, nudgeTiltBob, rotateLan
 import { loadHighScores, recordHighScore } from './highscores.js';
 import { sounds } from './audio.js';
 
-export const TICK = 1 / 120;
-const SUBSTEPS = Math.round(TICK / PHYSICS.step);
-
 export function createGame() {
   return {
     mode: 'attract',
@@ -35,6 +32,47 @@ export function createGame() {
     sound: sounds,
   };
 }
+
+/** Advance the whole game by one fixed tick. */
+export function tickGame(game, held, presses) {
+  game.time += TICK;
+  if (presses.pause > 0 && (game.mode === 'play' || game.mode === 'paused')) game.mode = game.mode === 'play' ? 'paused' : 'play';
+  if (game.mode === 'attract' || game.mode === 'over') {
+    if (presses.start > 0) startGame(game);
+    tickRules(game.rules, TICK);
+    swingFlippers(game.flippers, TICK);
+    game.flippers[0].held = held.left;
+    game.flippers[1].held = held.right;
+    return;
+  }
+  if (game.mode === 'paused') return;
+  if (game.mode === 'bonus') {
+    game.bonusClock += TICK;
+    swingFlippers(game.flippers, TICK);
+    if (game.bonusClock > 0.45) {
+      game.bonusClock = 0;
+      game.bonusShown += 1;
+      game.sound.lane();
+      if (game.bonusShown > game.bonus.lines.length + 2) finishBonus(game);
+    }
+    return;
+  }
+  tickPlay(game, held, presses);
+}
+
+export function startGame(game) {
+  game.rules = createRules();
+  game.balls = [];
+  game.autoPlunge = 0;
+  game.lastRank = null;
+  game.mode = 'play';
+  startBallRules(game.rules);
+  serveBall(game);
+  callout(game.rules, 'BALL 1', 'HOLD SPACE, LET GO TO LAUNCH', 2.4, 'sea');
+}
+
+export const TICK = 1 / 120;
+const SUBSTEPS = Math.round(TICK / PHYSICS.step);
 
 /** Put a ball on the plunger, waiting for the player (or launch it at once for multiball). */
 function serveBall(game, auto = false) {
@@ -77,17 +115,6 @@ function searchForStillBalls(game) {
       ball.still = 0;
     }
   }
-}
-
-export function startGame(game) {
-  game.rules = createRules();
-  game.balls = [];
-  game.autoPlunge = 0;
-  game.lastRank = null;
-  game.mode = 'play';
-  startBallRules(game.rules);
-  serveBall(game);
-  callout(game.rules, 'BALL 1', 'HOLD SPACE, LET GO TO LAUNCH', 2.4, 'sea');
 }
 
 /** End of a ball: count the bonus, then serve the next ball or end the game. */
@@ -244,31 +271,4 @@ function tickPlay(game, held, presses) {
   game.balls = game.balls.filter((b) => b.live);
   searchForStillBalls(game);
   tickRules(r, TICK);
-}
-
-/** Advance the whole game by one fixed tick. */
-export function tickGame(game, held, presses) {
-  game.time += TICK;
-  if (presses.pause > 0 && (game.mode === 'play' || game.mode === 'paused')) game.mode = game.mode === 'play' ? 'paused' : 'play';
-  if (game.mode === 'attract' || game.mode === 'over') {
-    if (presses.start > 0) startGame(game);
-    tickRules(game.rules, TICK);
-    swingFlippers(game.flippers, TICK);
-    game.flippers[0].held = held.left;
-    game.flippers[1].held = held.right;
-    return;
-  }
-  if (game.mode === 'paused') return;
-  if (game.mode === 'bonus') {
-    game.bonusClock += TICK;
-    swingFlippers(game.flippers, TICK);
-    if (game.bonusClock > 0.45) {
-      game.bonusClock = 0;
-      game.bonusShown += 1;
-      game.sound.lane();
-      if (game.bonusShown > game.bonus.lines.length + 2) finishBonus(game);
-    }
-    return;
-  }
-  tickPlay(game, held, presses);
 }

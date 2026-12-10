@@ -2,10 +2,6 @@
 // bumpers' pop, the slingshot's snap, a ramp's rising whoosh, the lock bell, the jackpot fanfare
 // and a slow foghorn on the drain. It starts on the first key or click, as browsers require.
 
-let ctx = null;
-let master = null;
-let muted = false;
-
 /** Open the audio context; called from the first user gesture. */
 export function wakeAudio() {
   if (ctx) {
@@ -19,6 +15,46 @@ export function wakeAudio() {
   master.gain.value = 0.5;
   master.connect(ctx.destination);
 }
+
+export const sounds = {
+  flipper: () => {
+    noise(0.05, 0.5, 2400, 0.8);
+    tone('square', 140, 70, 0.05, 0.08);
+  },
+  bumper: (index) => {
+    tone('sine', 520 + index * 90, 180, 0.16, 0.35);
+    noise(0.04, 0.35, 3200, 1.2);
+  },
+  sling: () => {
+    noise(0.06, 0.45, 1800, 1.5);
+    tone('triangle', 300, 120, 0.08, 0.15);
+  },
+  lane: () => tone('sine', 880, 1320, 0.12, 0.18),
+  target: () => {
+    noise(0.05, 0.4, 900, 2);
+    tone('square', 220, 110, 0.09, 0.08);
+  },
+  spinner: () => tone('triangle', 1400, 1500, 0.03, 0.06),
+  rampUp: () => {
+    tone('sawtooth', 160, 640, 0.55, 0.06);
+    noise(0.5, 0.12, 1200, 0.6);
+  },
+  rampMade: () => [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.16, 0.18, i * 0.07)),
+  lock: () => [392, 523, 784, 1046].forEach((f, i) => tone('sine', f, f, 0.5, 0.2, i * 0.12)),
+  jackpot: () => [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone('square', f, f * 1.01, 0.22, 0.1, i * 0.08)),
+  skill: () => [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.2, 0.18, i * 0.06)),
+  plunge: (power) => noise(0.12, 0.3 + power * 0.3, 700 + power * 900, 1),
+  drain: () => {
+    tone('sawtooth', 110, 82, 1.1, 0.12);
+    tone('sine', 55, 41, 1.2, 0.2);
+  },
+  save: () => [659, 784].forEach((f, i) => tone('sine', f, f, 0.18, 0.2, i * 0.1)),
+  tilt: () => tone('square', 90, 60, 0.4, 0.15),
+};
+
+let ctx = null;
+let master = null;
+let muted = false;
 
 export function toggleMute() {
   muted = !muted;
@@ -66,39 +102,3 @@ function noise(length, volume, freq, q = 1, delay = 0) {
   src.connect(filter).connect(gain).connect(master);
   src.start(t);
 }
-
-export const sounds = {
-  flipper: () => {
-    noise(0.05, 0.5, 2400, 0.8);
-    tone('square', 140, 70, 0.05, 0.08);
-  },
-  bumper: (index) => {
-    tone('sine', 520 + index * 90, 180, 0.16, 0.35);
-    noise(0.04, 0.35, 3200, 1.2);
-  },
-  sling: () => {
-    noise(0.06, 0.45, 1800, 1.5);
-    tone('triangle', 300, 120, 0.08, 0.15);
-  },
-  lane: () => tone('sine', 880, 1320, 0.12, 0.18),
-  target: () => {
-    noise(0.05, 0.4, 900, 2);
-    tone('square', 220, 110, 0.09, 0.08);
-  },
-  spinner: () => tone('triangle', 1400, 1500, 0.03, 0.06),
-  rampUp: () => {
-    tone('sawtooth', 160, 640, 0.55, 0.06);
-    noise(0.5, 0.12, 1200, 0.6);
-  },
-  rampMade: () => [523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.16, 0.18, i * 0.07)),
-  lock: () => [392, 523, 784, 1046].forEach((f, i) => tone('sine', f, f, 0.5, 0.2, i * 0.12)),
-  jackpot: () => [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone('square', f, f * 1.01, 0.22, 0.1, i * 0.08)),
-  skill: () => [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.2, 0.18, i * 0.06)),
-  plunge: (power) => noise(0.12, 0.3 + power * 0.3, 700 + power * 900, 1),
-  drain: () => {
-    tone('sawtooth', 110, 82, 1.1, 0.12);
-    tone('sine', 55, 41, 1.2, 0.2);
-  },
-  save: () => [659, 784].forEach((f, i) => tone('sine', f, f, 0.18, 0.2, i * 0.1)),
-  tilt: () => tone('square', 90, 60, 0.4, 0.15),
-};

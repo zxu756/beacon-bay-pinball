@@ -11,8 +11,6 @@
 import { RULES } from './config.js';
 import { DROP_TARGETS, RAMPS, TOP_LANES } from './table-layout.js';
 
-const P = RULES.points;
-
 export function createRules() {
   return {
     score: 0,
@@ -50,6 +48,66 @@ export function createRules() {
     flashes: {},
   };
 }
+
+/**
+ * Score one switch event from the physics. Returns how many new balls the event adds (multiball),
+ * so the game can plunge them.
+ */
+export function scoreEvent(rules, type, detail) {
+  const ball = detail.ball;
+  if (rules.tilted) return 0;
+  switch (type) {
+    case 'bumper': {
+      if ((rules.flashes[`bumper${detail.index}`] ?? 0) > 0.25) return 0;
+      rules.tally.bumpers += 1;
+      award(rules, rules.multiball ? P.bumperMultiball : P.bumper, ball.x, ball.y - 18);
+      if (rules.multiball) rules.jackpot += P.jackpotGrow / 5;
+      flash(rules, `bumper${detail.index}`, 0.3);
+      return 0;
+    }
+    case 'sling':
+      award(rules, P.sling);
+      flash(rules, `sling-${detail.side}`, 0.18);
+      return 0;
+    case 'lane':
+      lightLane(rules, detail.index, ball);
+      return 0;
+    case 'inlane':
+      award(rules, P.inlane, ball.x, ball.y - 16);
+      flash(rules, `inlane-${detail.side}`, 0.6);
+      return 0;
+    case 'outlane':
+      flash(rules, `outlane-${detail.side}`, 0.8);
+      return 0;
+    case 'target':
+      dropTarget(rules, detail.index);
+      return 0;
+    case 'spinner': {
+      const spins = Math.max(1, Math.round(detail.speed / 90));
+      award(rules, P.spinner * spins, 41, 470, `SPIN ${(P.spinner * spins).toLocaleString('en-US')}`);
+      flash(rules, 'spinner', Math.min(1.2, spins * 0.08));
+      rules.spins += spins;
+      if (!rules.kickbackLit && rules.spins >= RULES.spinsForKickback) {
+        rules.kickbackLit = true;
+        rules.spins = 0;
+        callout(rules, 'KICKBACK LIT', 'THE LEFT OUTLANE IS COVERED', 2, 'sea');
+      }
+      return 0;
+    }
+    case 'orbit':
+      makeOrbit(rules, 280, 70);
+      return 0;
+    case 'rampMade': {
+      const ramp = detail.ramp;
+      const end = ramp.path[ramp.path.length - 1];
+      return makeRamp(rules, ramp, end[0], end[1] - 30);
+    }
+    default:
+      return 0;
+  }
+}
+
+const P = RULES.points;
 
 /** Add points (times nothing: multipliers are applied by the caller) and float them where they were won. */
 function award(rules, points, x, y, label) {
@@ -218,64 +276,6 @@ function makeOrbit(rules, x, y) {
     callout(rules, 'EXTRA BALL', 'SHOOT AGAIN', 2.6, 'aurora');
   } else if (combo > 1) {
     callout(rules, `${combo}X COMBO`, 'GULL ORBIT', 1.6, 'sea');
-  }
-}
-
-/**
- * Score one switch event from the physics. Returns how many new balls the event adds (multiball),
- * so the game can plunge them.
- */
-export function scoreEvent(rules, type, detail) {
-  const ball = detail.ball;
-  if (rules.tilted) return 0;
-  switch (type) {
-    case 'bumper': {
-      if ((rules.flashes[`bumper${detail.index}`] ?? 0) > 0.25) return 0;
-      rules.tally.bumpers += 1;
-      award(rules, rules.multiball ? P.bumperMultiball : P.bumper, ball.x, ball.y - 18);
-      if (rules.multiball) rules.jackpot += P.jackpotGrow / 5;
-      flash(rules, `bumper${detail.index}`, 0.3);
-      return 0;
-    }
-    case 'sling':
-      award(rules, P.sling);
-      flash(rules, `sling-${detail.side}`, 0.18);
-      return 0;
-    case 'lane':
-      lightLane(rules, detail.index, ball);
-      return 0;
-    case 'inlane':
-      award(rules, P.inlane, ball.x, ball.y - 16);
-      flash(rules, `inlane-${detail.side}`, 0.6);
-      return 0;
-    case 'outlane':
-      flash(rules, `outlane-${detail.side}`, 0.8);
-      return 0;
-    case 'target':
-      dropTarget(rules, detail.index);
-      return 0;
-    case 'spinner': {
-      const spins = Math.max(1, Math.round(detail.speed / 90));
-      award(rules, P.spinner * spins, 41, 470, `SPIN ${(P.spinner * spins).toLocaleString('en-US')}`);
-      flash(rules, 'spinner', Math.min(1.2, spins * 0.08));
-      rules.spins += spins;
-      if (!rules.kickbackLit && rules.spins >= RULES.spinsForKickback) {
-        rules.kickbackLit = true;
-        rules.spins = 0;
-        callout(rules, 'KICKBACK LIT', 'THE LEFT OUTLANE IS COVERED', 2, 'sea');
-      }
-      return 0;
-    }
-    case 'orbit':
-      makeOrbit(rules, 280, 70);
-      return 0;
-    case 'rampMade': {
-      const ramp = detail.ramp;
-      const end = ramp.path[ramp.path.length - 1];
-      return makeRamp(rules, ramp, end[0], end[1] - 30);
-    }
-    default:
-      return 0;
   }
 }
 

@@ -7,6 +7,47 @@ import { RULES, TABLE, VIEW } from './config.js';
 import { COLORS, lamp } from './render-table.js';
 import { project, tableCorners } from './camera.js';
 
+/** Everything of the cabinet drawn over and around the playfield for this frame. */
+export function drawCabinet(ctx, game) {
+  drawPoster(ctx, game);
+  drawScorePanel(ctx, game);
+  drawOverlay(ctx, game);
+}
+
+/** The cabinet behind everything: the floor, the side rails that frame the tilted table, the lockdown bar. */
+export function drawCabinetBackground(ctx) {
+  const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+  g.addColorStop(0, '#04060f');
+  g.addColorStop(1, '#0b1124');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  const c = tableCorners();
+  // side rails: walnut-dark wood with a chrome cap, wider nearer the player
+  for (const side of [-1, 1]) {
+    const top = side < 0 ? c.topLeft : c.topRight;
+    const bottom = side < 0 ? c.bottomLeft : c.bottomRight;
+    const wTop = 16;
+    const wBottom = 30;
+    ctx.beginPath();
+    ctx.moveTo(top.x, top.y);
+    ctx.lineTo(top.x + side * wTop, top.y);
+    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
+    ctx.lineTo(bottom.x, bottom.y + 10);
+    ctx.closePath();
+    const wood = ctx.createLinearGradient(bottom.x, 0, bottom.x + side * wBottom, 0);
+    wood.addColorStop(0, '#2a1a12');
+    wood.addColorStop(1, '#5a3a24');
+    ctx.fillStyle = wood;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(220,230,245,0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(top.x + side * wTop, top.y);
+    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
+    ctx.stroke();
+  }
+}
+
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const PANEL = { x: 884, y: 10, w: 386, h: 780 };
@@ -62,40 +103,6 @@ function scoreDisplay(ctx, x, y, w, h, lines) {
   for (let gx = x; gx < x + w; gx += 4) ctx.fillRect(gx, y, 1.2, h);
   for (let gy = y; gy < y + h; gy += 4) ctx.fillRect(x, gy, w, 1.2);
   ctx.restore();
-}
-
-/** The cabinet behind everything: the floor, the side rails that frame the tilted table, the lockdown bar. */
-export function drawCabinetBackground(ctx) {
-  const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
-  g.addColorStop(0, '#04060f');
-  g.addColorStop(1, '#0b1124');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  const c = tableCorners();
-  // side rails: walnut-dark wood with a chrome cap, wider nearer the player
-  for (const side of [-1, 1]) {
-    const top = side < 0 ? c.topLeft : c.topRight;
-    const bottom = side < 0 ? c.bottomLeft : c.bottomRight;
-    const wTop = 16;
-    const wBottom = 30;
-    ctx.beginPath();
-    ctx.moveTo(top.x, top.y);
-    ctx.lineTo(top.x + side * wTop, top.y);
-    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
-    ctx.lineTo(bottom.x, bottom.y + 10);
-    ctx.closePath();
-    const wood = ctx.createLinearGradient(bottom.x, 0, bottom.x + side * wBottom, 0);
-    wood.addColorStop(0, '#2a1a12');
-    wood.addColorStop(1, '#5a3a24');
-    ctx.fillStyle = wood;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(220,230,245,0.75)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(top.x + side * wTop, top.y);
-    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
-    ctx.stroke();
-  }
 }
 
 /** The poster beside the table: aurora sky, the lighthouse and its beam, the title down the side. */
@@ -345,11 +352,4 @@ function drawOverlay(ctx, game) {
     });
     text(ctx, 'PRESS SPACE TO PLAY AGAIN', c.x + c.w / 2, c.y + 306, 17, COLORS.gold, 'center');
   }
-}
-
-/** Everything of the cabinet drawn over and around the playfield for this frame. */
-export function drawCabinet(ctx, game) {
-  drawPoster(ctx, game);
-  drawScorePanel(ctx, game);
-  drawOverlay(ctx, game);
 }
