@@ -1,0 +1,61 @@
+// Boot and the one loop: read the keyboard and mouse, advance the game in fixed 1/120 s ticks
+// (several in a slow frame, none in a fast one) and paint the cabinet and playfield. The canvas
+// keeps its 1280 x 800 cabinet layout and scales to fit the window.
+import { VIEW } from './config.js';
+import { createInput } from './input.js';
+import { createGame, TICK, tickGame } from './game.js';
+import { drawTable } from './render-table.js';
+import { drawCabinet, drawCabinetBackground } from './render-cabinet.js';
+import { toggleMute, wakeAudio } from './audio.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const input = createInput(canvas);
+const game = createGame();
+
+/** Fit the cabinet to the window at the screen's pixel density, letterboxed. */
+function fitCanvas() {
+  const ratio = window.devicePixelRatio || 1;
+  const scale = Math.min(window.innerWidth / VIEW.width, window.innerHeight / VIEW.height);
+  canvas.style.width = `${Math.floor(VIEW.width * scale)}px`;
+  canvas.style.height = `${Math.floor(VIEW.height * scale)}px`;
+  canvas.width = Math.floor(VIEW.width * scale * ratio);
+  canvas.height = Math.floor(VIEW.height * scale * ratio);
+  canvas.dataset.scale = String(scale * ratio);
+}
+
+function paint() {
+  const s = Number(canvas.dataset.scale);
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  drawCabinetBackground(ctx);
+  drawTable(ctx, game);
+  drawCabinet(ctx, game);
+}
+
+const NO_PRESSES = { left: 0, right: 0, start: 0, pause: 0, mute: 0 };
+let pending = { ...NO_PRESSES };
+let last = null;
+let lag = 0;
+function frame(now) {
+  if (last === null) last = now;
+  lag = Math.min(lag + (now - last) / 1000, 0.25);
+  last = now;
+  const presses = input.takePresses();
+  if (presses.left + presses.right + presses.start > 0) wakeAudio();
+  if (presses.mute > 0) toggleMute();
+  // Presses wait for the next tick, so a tap between two ticks is never lost.
+  for (const key of Object.keys(pending)) pending[key] += presses[key];
+  while (lag >= TICK) {
+    tickGame(game, input.held, pending);
+    pending = { ...NO_PRESSES };
+    lag -= TICK;
+  }
+  paint();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+/** Read-only window onto the running game, for automated play-testing. */
+window.beaconBay = { game };
+requestAnimationFrame(frame);

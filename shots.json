@@ -1,0 +1,6 @@
+[
+  { "name": "1-storm-multiball.jpg", "when": "s.multiball && s.balls.length >= 3 && s.balls.some(b => b.y < 600)", "about": "the cover: Storm Multiball, three balls in play, jackpots lit" },
+  { "name": "2-ramp-combo.jpg", "when": "s.combo >= 2 && s.balls.some(b => b.ride)", "about": "a ball riding a ramp during a combo" },
+  { "name": "3-lamp-lit.jpg", "when": "s.lockLit", "about": "the L-A-M-P targets down and LOCK lit on the Beacon ramp" },
+  { "name": "4-game-over.jpg", "when": "s.mode === 'over'", "about": "game over, the score against the high-score table" }
+]

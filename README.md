@@ -1,0 +1,79 @@
+# beacon-bay-pinball
+
+[![make.fun · best-pinball-game-20261208-1600](https://make.fun/badge/best-pinball-game-20261208-1600.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+[![rank](https://make.fun/badge/best-pinball-game-20261208-1600/zxu756/beacon-bay-pinball/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+[![reward](https://make.fun/badge/best-pinball-game-20261208-1600/zxu756/beacon-bay-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+
+**Beacon Bay** is an original pinball table set in a northern harbour at night: two flippers, three
+buoy pop bumpers, two slingshots, the Beacon and Whale ramps, the Gull orbit with its spinner,
+T-I-D-E rollover lanes, L-A-M-P drop targets, outlanes and a centre drain. Light the lamp, lock two
+lanterns on the Beacon ramp and ride Storm Multiball for jackpots. It runs in a desktop browser
+from plain files, with no library, no build step and no network request; the art is drawn and
+the sound is synthesised by the game's own code.
+
+## Run it
+
+```sh
+node serve.ts
+```
+
+Then open http://localhost:8080 in desktop Chrome.
+
+## How to play
+
+| Control | Keyboard | Mouse |
+|---|---|---|
+| Left flipper | Z, Left Shift or ← | left button |
+| Right flipper | /, Right Shift or → | right button |
+| Plunger | hold Space (or ↓ / Enter), let go to launch | hold both buttons, or the middle one |
+| Pause, sound | P, M | |
+
+Each flipper press also slides the lit top lanes, so you can line up the gaps.
+
+## Rules
+
+| Shot | Score | What it does |
+|---|---|---|
+| T-I-D-E top lanes | 2,000 each | all four raise the bonus multiplier (up to 6X) |
+| L-A-M-P drop targets | 5,000 each | all four light LOCK on the Beacon ramp |
+| Beacon ramp (from the right flipper) | 20,000 × combo | with LOCK lit, locks a lantern; the second starts Storm Multiball |
+| Whale ramp (from the left flipper) | 20,000 × combo | the Storm Multiball jackpot starts here |
+| Gull orbit | 15,000 × combo | collects Extra Ball once eight ramps have lit it |
+| Skill shot | 100,000 | plunge into the flashing top lane |
+| Storm Multiball | jackpot 200,000 and growing | three balls; the jackpot alternates between the ramps and grows with every bumper; two jackpots light a 1,000,000 Super Jackpot |
+
+Ramps and the orbit made within four seconds of each other chain a combo, up to 5X. The bonus
+counts ramps, orbits, lanes, targets and bumpers at the end of each ball, times the multiplier.
+Every ball has an 8 second ball save from its launch. High scores stay in the browser.
+
+## How it is built
+
+`game/` is the whole game: `index.html` and ES modules under `game/src/`, each with one job.
+
+| File | Job |
+|---|---|
+| `config.js` | every tuning number: physics, flipper speeds, plunger, scoring |
+| `table-layout.js` | the playfield geometry the ball hits and the renderer paints |
+| `physics.js` | ball motion in 1/480 s sub-steps; rails, bumpers, slingshots, targets, flippers, switches |
+| `flippers.js` | flipper swing: snaps up in about 30 ms |
+| `ramps.js` | rides a ball up a ramp and drops it into an inlane |
+| `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus |
+| `game.js` | the flow of a game: plunge, play, drain, ball save, bonus count, game over |
+| `render-table.js`, `render-cabinet.js` | the playfield art and lights; the backglass and the Harbor Log rule card |
+| `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
+
+`tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;
+`tools/trap-finder.mjs` drops balls across the whole table to prove none can get stuck.
+
+## Screenshots
+
+The screenshots in `screenshots/` are real frames of the game in Chrome, taken while it was being
+played through Playwright with real key presses (`tools/autoplay.js`, which catches the ball on a
+raised flipper and flips after a delay to aim, as a player does).
+
+`main.ts` hands the entry in: it copies `game/` and `screenshots/` to the output folder and writes
+the `dossier.json` the make.fun judge reads.
+
+## License
+
+MIT
