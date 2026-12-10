@@ -1,7 +1,4 @@
-// Paints the playfield for one frame, flat in table units, onto the camera's canvas: the static art
-// (playfield-art.js), the insert lights that show what is lit (inserts.js), the posts, drop targets,
-// lanes and spinner, the toys that stand up off the playfield (toys.js), the ramps with any ball
-// riding them, and the scores floating where they were won.
+// Paints one frame of the playfield, flat in table units: art, inserts, toys, ramps, ball, popups.
 import { TABLE } from './config.js';
 import { TABLE_RESOLUTION } from './camera.js';
 import { BUMPERS, DROP_TARGETS, INLANES, LANE_BOTTOM, LANE_POSTS, LANE_TOP, OUTLANES, RAMPS, SLING_LEFT, SLING_RIGHT, SPINNER, TOP_LANES } from './table-layout.js';

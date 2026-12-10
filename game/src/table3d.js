@@ -1,9 +1,5 @@
-// The 3D view of the table, in WebGL. The flat playfield (render-table.js in flat mode: art, inserts,
-// labels, shadows) becomes a texture on the playfield plane; everything that stands up is a model
-// built from the same geometry the physics uses (table-layout.js): chrome rails, rubber lane
-// guides, slingshots, the buoy bumpers, the drop targets, the flippers, the ramps (plastic climb
-// and chrome wireform on posts), the lighthouse, the Storm Lantern, the cabinet walls and the
-// chrome ball. A key light, warm general illumination and a flash light that follows the action.
+// The 3D table in WebGL: the flat playfield (render-table.js, flat mode) is the texture; every standing
+// part is a lit model built from the same geometry the physics uses. Key light, warm fill, action flash.
 import { FLIPPER, PHYSICS, TABLE, VIEW3D } from './config.js';
 import {
   BUMPERS, DROP_TARGETS, FLIPPERS, INLANE_LEFT, INLANE_RIGHT, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT, RAMPS,

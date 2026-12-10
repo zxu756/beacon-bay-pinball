@@ -1,8 +1,5 @@
-// Keyboard and mouse: hold Z / Left Shift / Left Arrow (or the left mouse button) for the left
-// flipper, / / Right Shift / Right Arrow (or the right mouse button) for the right one, hold
-// Space / Down Arrow / Enter (or the middle button, or both buttons) to pull the plunger and let go
-// to launch. X, C and V nudge the cabinet (mind the tilt). P pauses, M mutes. Presses are
-// counted, so a tap that starts and ends inside one frame still flips.
+// Keyboard and mouse: Z / / (or left / right click) flip, hold Space to plunge, X C V nudge, P pause, M mute.
+// Presses are counted, so a tap inside one frame still flips.
 
 export function createInput(target) {
   const keys = { left: false, right: false, plunge: false };

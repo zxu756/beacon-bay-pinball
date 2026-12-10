@@ -1,15 +1,7 @@
-// The rules of Beacon Bay: what every switch scores and what it lights.
-//  - T-I-D-E top lanes: roll through all four to raise the bonus multiplier (the flippers move the lit lanes)
-//    and raise the harbour post between the flippers for 15 seconds.
-//  - L-A-M-P drop targets: knock all four down to light LOCK on the Beacon ramp.
-//  - Beacon ramp with LOCK lit locks a lantern; the second lantern starts STORM MULTIBALL (3 balls).
-//  - In multiball the lit ramp scores the JACKPOT, which grows with every bumper; both ramps in a row: SUPER JACKPOT.
-//  - Ramps and the orbit made within 4 seconds of each other chain a COMBO that multiplies their score.
-//  - The skill shot: a plunge that drops through the flashing top lane scores 100,000.
-//  - Eight ramps light EXTRA BALL at the orbit. Bonus counts up at the end of every ball.
-//  - The Gull orbit starts the Harbor Missions (missions.js); all four light AURORA, the wizard mode.
-//  - KICKBACK starts lit and kicks a ball back out of the left outlane once; 15 spinner spins relight it.
-//  - Nudging (X, C, V) moves the ball but swings the tilt bob: three warnings and the ball TILTs.
+// The rules: what every switch scores and lights. T-I-D-E lanes raise the bonus multiplier and the harbour
+// post; L-A-M-P targets light LOCK; two lanterns start Storm Multiball, whose jackpots grow with the bumpers;
+// ramps and the orbit chain combos; the orbit starts the Harbor Missions (missions.js) and AURORA; the skill
+// shot, extra ball, kickback and tilt live here too.
 import { RULES } from './config.js';
 import { DROP_TARGETS, RAMPS, TOP_LANES } from './table-layout.js';
 import { missionShot, startMissionAtOrbit, tickMission } from './missions.js';

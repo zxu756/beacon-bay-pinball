@@ -1,6 +1,4 @@
-// Sound, synthesised with Web Audio as it plays (no sound files): the flipper's clack, the buoy
-// bumpers' pop, the slingshot's snap, a ramp's rising whoosh, the lock bell, the jackpot fanfare
-// and a slow foghorn on the drain. It starts on the first key or click, as browsers require.
+// Sound synthesised with Web Audio as it plays: flipper clack, bumper pop, ramp whoosh, jackpot fanfare.
 
 /** Open the audio context; called from the first user gesture. */
 export function wakeAudio() {

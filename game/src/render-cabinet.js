@@ -1,8 +1,5 @@
-// Paints the cabinet around the tilted playfield: the side art and wooden rails beside the table,
-// and on the right the score display with its call-outs,
-// the ball / bonus / combo / jackpot / tilt readouts, the Harbor Log (every mission with its lights),
-// the score to beat and the controls. It also lays the attract, pause, bonus-count and game-over
-// cards over the table.
+// The cabinet around the table: walls and rails (2D view), the score panel with its display and Harbor Log,
+// and the attract, pause, bonus and game-over cards.
 import { RULES, TABLE, VIEW } from './config.js';
 import { COLORS } from './palette.js';
 import { lamp } from './inserts.js';

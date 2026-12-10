@@ -1,7 +1,5 @@
-// The game itself: one table, its balls and flippers, and the flow of a game from the attract
-// screen through three balls (plunge, play, drain, bonus count) to game over. It advances in fixed
-// 1/120 s ticks, each split into four physics sub-steps, and turns the physics' switch events into
-// score with rules.js and into sound with audio.js.
+// The flow of a game: attract, three balls (plunge, play, drain, bonus), game over. Fixed 1/120 s ticks of
+// four physics sub-steps; switch events become score (rules.js) and sound (audio.js).
 import { NUDGE, PHYSICS, PLUNGER, RULES } from './config.js';
 import { buildRails, SHOOTER } from './table-layout.js';
 import { createFlippers, swingFlippers } from './flippers.js';

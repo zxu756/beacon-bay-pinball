@@ -1,8 +1,5 @@
-// Ball physics for Beacon Bay: gravity down the tilted table, fixed 1/480 s sub-steps, and every
-// contact resolved as a push out plus a bounce: rails and rubbers (capsules), pop bumpers and
-// slingshots that kick, drop targets, the flippers (whose surface speed throws the ball) and the
-// other balls in multiball. It never rolls dice: the same inputs always give the same ball.
-// It reports what the ball touched (bumper, lane, ramp mouth...) through `emit`; rules.js scores it.
+// Ball physics: gravity down the tilted table in 1/480 s sub-steps; every contact (rails, bumpers,
+// slingshots, targets, flippers, other balls) is a push out and a bounce. No dice: same inputs, same ball.
 import { FLIPPER, PHYSICS, RAMP } from './config.js';
 import { BUMPERS, DROP_TARGETS, HARBOUR_POST, INLANES, ORBIT_SENSOR, OUTLANES, RAMPS, SLING_FACES, SPINNER, TOP_LANES } from './table-layout.js';
 import { flipperTip } from './flippers.js';

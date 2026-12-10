@@ -1,6 +1,4 @@
-// The two ramps as they stand off the playfield: a shadow cast at the ramp's footprint, support
-// posts, the plastic climb lifted by its height with a side wall and chrome edges, and the chrome
-// wireform that carries the ball back down to an inlane. A riding ball is drawn at the same lift.
+// The 2D view's ramps: shadow, posts, the plastic climb lifted by its height, the chrome wireform.
 import { pointOnRamp } from './ramps.js';
 import { COLORS, path } from './palette.js';
 

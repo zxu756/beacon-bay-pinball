@@ -1,6 +1,4 @@
-// The things that stand up off the playfield and move or light: slingshots, the buoy pop bumpers,
-// the flippers, the ball, the plunger, the Storm Lantern, and the lighthouse and whale that stand
-// at the ramps' crests. The ramps themselves are drawn by ramp-art.js.
+// The 2D view's standing toys: slingshots, bumpers, flippers, ball, plunger, Storm Lantern, lighthouse, whale.
 import { FLIPPER } from './config.js';
 import { SHOOTER } from './table-layout.js';
 import { flipperLift, flipperTip } from './flippers.js';

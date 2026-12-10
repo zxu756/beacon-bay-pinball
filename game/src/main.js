@@ -1,7 +1,4 @@
-// Boot and the one loop: read the keyboard and mouse, advance the game in fixed 1/120 s ticks
-// (several in a slow frame, none in a fast one) and paint: the playfield flat onto the camera's
-// canvas, the camera's tilted view of it, then the cabinet around it. The canvas keeps its
-// 1280 x 800 cabinet layout and scales to fit the window.
+// Boot and the loop: input, fixed 1/120 s ticks, then paint (3D table when WebGL is there, else 2D).
 import { VIEW } from './config.js';
 import { createInput } from './input.js';
 import { createGame, TICK, tickGame } from './game.js';

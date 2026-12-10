@@ -1,7 +1,4 @@
-// The tilted cabinet view. The playfield is painted flat, in table units, onto an offscreen canvas;
-// the camera then lays it onto the screen as a player standing at the cabinet sees it: the far end
-// (the top lanes) smaller, the flippers nearer and larger, the whole table wider than it is tall.
-// It draws the flat canvas row band by row band, each band scaled for its distance.
+// The 2D view's tilted camera: the flat playfield drawn band by band, each band scaled for its distance.
 import { TABLE, TILT } from './config.js';
 
 export function createCamera() {
