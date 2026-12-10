@@ -46,21 +46,21 @@ export function drawCabinetBackground(ctx, game) {
     sky.addColorStop(1, '#0b2246');
     ctx.fillStyle = sky;
     ctx.fillRect(x0, 0, x1 - x0, VIEW.height);
-    const bands = [['rgba(60,242,184,0.55)', 0, 34], ['rgba(57,198,255,0.45)', 60, 26], ['rgba(154,107,255,0.42)', 120, 30]];
-    for (const [color, offset, width] of bands) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
+    // soft aurora curtains: broad glows that fade toward the horizon
+    const curtains = [['60,242,184', 0.34, 0.3], ['57,198,255', 0.26, 0.6], ['154,107,255', 0.26, 0.85]];
+    for (const [rgb, alpha, at] of curtains) {
+      const cx = x0 + (x1 - x0) * at + Math.sin(t * 0.3 + at * 5) * 8;
+      const glow = ctx.createLinearGradient(0, 20, 0, 440);
+      glow.addColorStop(0, `rgba(${rgb},${alpha})`);
+      glow.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      for (let y = -20; y <= 520; y += 10) {
-        const x = (x0 + x1) / 2 + Math.sin(y / 55 + t * 0.4 + offset) * (x1 - x0) * 0.32;
-        if (y === -20) ctx.moveTo(x, y + offset);
-        else ctx.lineTo(x, y + offset);
-      }
-      ctx.stroke();
+      ctx.ellipse(cx, 210, Math.max(30, (x1 - x0) * 0.3), 230, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     for (let i = 0; i < 26; i += 1) ctx.fillRect(x0 + ((i * 53 + side * 17) % Math.max(1, x1 - x0)), (i * 97) % 520, 1.6, 1.6);
-    if (side === 0) drawSideLighthouse(ctx, x0 + (x1 - x0) * 0.42, 560, t);
+    if (side === 0) drawSideLighthouse(ctx, 50, 470, t);
     else drawSideMoon(ctx, x0 + (x1 - x0) * 0.5, 150);
     // a dark glaze keeps the side art behind the playfield, never competing with it
     ctx.fillStyle = 'rgba(3,6,18,0.42)';
@@ -222,9 +222,9 @@ function scoreDisplay(ctx, x, y, w, h, lines) {
 
 /** One row of the Harbor Log: a mission name, its lights and what it leads to. */
 function missionRow(ctx, x, y, title, letters, litFlags, color, note) {
-  text(ctx, title, x, y, 12, COLORS.ink);
-  for (let i = 0; i < letters.length; i += 1) lamp(ctx, x + 10 + i * 24, y + 16, 9, color, litFlags[i], letters[i]);
-  text(ctx, note, x + 10 + letters.length * 24 + 2, y + 21, 11, 'rgba(200,220,255,0.75)', 'left', 'normal');
+  text(ctx, title, x, y, 13, COLORS.ink);
+  for (let i = 0; i < letters.length; i += 1) lamp(ctx, x + 11 + i * 25, y + 16, 10, color, litFlags[i], letters[i]);
+  text(ctx, note, x + 11 + letters.length * 25 + 2, y + 21, 12, 'rgba(210,228,255,0.85)', 'left', 'normal');
 }
 
 /** The right-hand panel: title, score display, readouts, the Harbor Log, score to beat, controls. */

@@ -147,3 +147,27 @@ export function drawAuroraSky(ctx, time) {
   }
   ctx.restore();
 }
+
+/** Three chevron inserts stacked down a lane, pointing the way the ball runs; bright when lit. */
+export function laneArrows(ctx, x, y, color, lit) {
+  ctx.save();
+  for (let k = 0; k < 3; k += 1) {
+    const cy = y + k * 15;
+    ctx.beginPath();
+    ctx.moveTo(x - 10, cy);
+    ctx.lineTo(x, cy + 9);
+    ctx.lineTo(x + 10, cy);
+    ctx.lineTo(x + 10, cy + 5);
+    ctx.lineTo(x, cy + 14);
+    ctx.lineTo(x - 10, cy + 5);
+    ctx.closePath();
+    if (lit) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+    }
+    ctx.fillStyle = lit ? color : shade(color, 0.32);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}

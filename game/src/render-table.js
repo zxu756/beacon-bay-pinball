@@ -8,9 +8,10 @@ import { BUMPERS, DROP_TARGETS, INLANES, LANE_BOTTOM, LANE_POSTS, LANE_TOP, OUTL
 import { pointOnRamp } from './ramps.js';
 import { MISSIONS } from './missions.js';
 import { COLORS, path } from './palette.js';
-import { arrowInsert, drawAuroraInsert, drawAuroraSky, lamp } from './inserts.js';
+import { arrowInsert, drawAuroraInsert, drawAuroraSky, lamp, laneArrows } from './inserts.js';
 import { paintStaticArt } from './playfield-art.js';
-import { RAMP_LIFT, drawBall, drawBumper, drawFlipper, drawLighthouse, drawPlunger, drawRamp, drawSling, drawStormLantern, drawWhale, liftedOnRamp } from './toys.js';
+import { drawBall, drawBumper, drawFlipper, drawLighthouse, drawPlunger, drawSlingshot, drawStormLantern, drawWhale } from './toys.js';
+import { RAMP_LIFT, drawRamp, liftedOnRamp } from './ramp-art.js';
 
 /**
  * Draw the whole playfield for this frame. `game` carries balls, flippers, rules (lights and flashes),
@@ -54,11 +55,9 @@ export function drawTable(ctx, game) {
   arrowInsert(ctx, 50, 655, -0.5, COLORS.gold, rules.extraBallLit || auroraReady ? blink : orbitReady || comboHot || flashes.orbit > 0, orbitLabel);
   arrowInsert(ctx, 452, 578, 0.12, COLORS.auroraBlue, whaleHot ? blink : comboHot || flashes.whale > 0, whaleHot ? (rules.superLit ? 'SUPER' : 'JACKPOT') : 'WHALE');
   // lanterns locked toward storm multiball
-  for (let i = 0; i < 2; i += 1) lamp(ctx, 150 + i * 28, 640, 11, COLORS.gold, rules.locked > i || (rules.multiball && blink), String(i + 1));
-  ctx.fillStyle = 'rgba(255,214,120,0.9)';
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  // the two lanterns sit in the compass's lower rim, under the Storm Lantern they feed
+  for (let i = 0; i < 2; i += 1) lamp(ctx, 238 + i * 36, 724, 11, COLORS.gold, rules.locked > i || (rules.multiball && blink), String(i + 1));
   ctx.textAlign = 'center';
-  ctx.fillText('LANTERNS', 164, 668);
   // bonus multiplier lights around the compass
   for (let i = 2; i <= 6; i += 1) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
@@ -91,8 +90,9 @@ export function drawTable(ctx, game) {
     const skill = rules.skillLive && rules.skillLane === i && blink;
     lamp(ctx, lane.x, lane.y + 4, 11, skill ? COLORS.violet : COLORS.aurora, rules.lanes[i] || skill || !!flashes[`lane${i}`], lane.letter);
   }
-  for (const s of INLANES) lamp(ctx, s.x, s.y + 14, 6, COLORS.auroraBlue, !!flashes[`inlane-${s.side}`], '');
-  for (const s of OUTLANES) lamp(ctx, s.x, s.y + 14, 6, COLORS.coral, !!flashes[`outlane-${s.side}`], '');
+  // lane inserts: arrows down each inlane to the flipper, and the red outlane lights
+  for (const s of INLANES) laneArrows(ctx, s.x, s.y - 30, COLORS.auroraBlue, !!flashes[`inlane-${s.side}`] || rules.comboTimer > 0);
+  for (const s of OUTLANES) laneArrows(ctx, s.x, s.y - 30, COLORS.coral, !!flashes[`outlane-${s.side}`]);
   lamp(ctx, 41, 912, 8, COLORS.coral, rules.kickbackLit ? (flashes.kickback ? blink : true) : !!flashes.kickback, '');
 
   // posts, slings, bumpers
@@ -118,8 +118,8 @@ export function drawTable(ctx, game) {
       ctx.fill();
     }
   }
-  drawSling(ctx, SLING_LEFT, !!flashes['sling-left']);
-  drawSling(ctx, SLING_RIGHT, !!flashes['sling-right']);
+  drawSlingshot(ctx, SLING_LEFT, !!flashes['sling-left']);
+  drawSlingshot(ctx, SLING_RIGHT, !!flashes['sling-right']);
   for (let i = 0; i < BUMPERS.length; i += 1) drawBumper(ctx, BUMPERS[i], !!flashes[`bumper${i}`], i);
 
   // drop targets: up they are tall gold plates, down they are slots in the playfield

@@ -71,7 +71,8 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `render-table.js` | paints one frame of the playfield, flat in table units |
 | `playfield-art.js` | the art that never changes: sky, sea, compass, apron, labels, rails |
 | `inserts.js` | the insert lights: lamps, shot arrows, the AURORA insert |
-| `toys.js` | what stands up off the playfield: bumpers, slingshots, flippers, ramps, ball, plunger |
+| `toys.js` | what stands up off the playfield: bumpers, slingshots, flippers, ball, plunger, Storm Lantern |
+| `ramp-art.js` | the ramps standing off the playfield: shadow, posts, plastic climb, chrome wireform |
 | `palette.js` | the colours and shared drawing helpers |
 | `camera.js` | lays the flat playfield onto the screen in perspective, as seen standing at the cabinet |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |

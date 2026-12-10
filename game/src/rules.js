@@ -108,7 +108,7 @@ export function scoreEvent(rules, type, detail) {
       // the ramp's score floats up from its crest, above the playfield, not over the inlane
       const ramp = detail.ramp;
       const crest = ramp.path[3];
-      return makeRamp(rules, ramp, crest[0] + (ramp.id === 'beacon' ? 40 : -40), crest[1] + 40);
+      return makeRamp(rules, ramp, crest[0] + (ramp.id === 'beacon' ? 30 : -30), crest[1] - 34);
     }
     default:
       return 0;
