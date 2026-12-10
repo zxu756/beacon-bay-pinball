@@ -6,6 +6,8 @@
 //  - Ramps and the orbit made within 4 seconds of each other chain a COMBO that multiplies their score.
 //  - The skill shot: a plunge that drops through the flashing top lane scores 100,000.
 //  - Eight ramps light EXTRA BALL at the orbit. Bonus counts up at the end of every ball.
+//  - KICKBACK starts lit and kicks a ball back out of the left outlane once; 15 spinner spins relight it.
+//  - Nudging (X, C, V) moves the ball but swings the tilt bob: three warnings and the ball TILTs.
 import { RULES } from './config.js';
 import { DROP_TARGETS, RAMPS, TOP_LANES } from './table-layout.js';
 
@@ -35,6 +37,11 @@ export function createRules() {
     comboTimer: 0,
     extraBallLit: false,
     extraBallGiven: false,
+    kickbackLit: true,
+    spins: 0,
+    tiltBob: 0,
+    tiltWarnings: 0,
+    tilted: false,
     ballSave: 0,
     tally: { ramps: 0, orbits: 0, lanes: 0, targets: 0, bumpers: 0 },
     gameTally: { ramps: 0, orbits: 0, jackpots: 0, combos: 0, bestCombo: 0 },
@@ -47,12 +54,33 @@ export function createRules() {
 /** Add points (times nothing: multipliers are applied by the caller) and float them where they were won. */
 function award(rules, points, x, y, label) {
   rules.score += points;
-  if (x !== undefined) rules.popups.push({ text: label ?? points.toLocaleString('en-US'), x, y, age: 0 });
+  if (x === undefined) return;
+  // a popup landing on a fresh one stacks above it, so two scores never print over each other
+  let top = y;
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const p of rules.popups) {
+      const shown = p.y - p.age * 40;
+      if (Math.abs(p.x - x) < 70 && Math.abs(shown - top) < 24) top = shown - 26;
+    }
+  }
+  rules.popups.push({ text: label ?? points.toLocaleString('en-US'), x, y: top, age: 0 });
 }
 
-/** A big message on the backglass and the table, shown for `seconds`. */
+/** Call-outs that cut in at once: the moments a player must not miss. */
+const URGENT = new Set(['STORM MULTIBALL', 'JACKPOT', 'SUPER JACKPOT', 'EXTRA BALL', 'TILT', 'DANGER', 'BALL SAVED', 'SKILL SHOT']);
+
+/**
+ * A message for the score display, shown for `seconds`. Urgent ones replace whatever is showing;
+ * the rest queue, at most three deep, so the display never runs behind the game.
+ */
 export function callout(rules, title, detail = '', seconds = 2.2, tone = 'gold') {
-  rules.callouts.push({ title, detail, seconds, age: 0, tone });
+  const message = { title, detail, seconds, age: 0, tone };
+  if (URGENT.has(title)) {
+    rules.callouts = [message, ...rules.callouts.slice(1).filter((c) => URGENT.has(c.title))];
+    return;
+  }
+  rules.callouts.push(message);
+  while (rules.callouts.length > 3) rules.callouts.splice(1, 1);
 }
 
 function flash(rules, key, seconds = 0.35) {
@@ -199,6 +227,7 @@ function makeOrbit(rules, x, y) {
  */
 export function scoreEvent(rules, type, detail) {
   const ball = detail.ball;
+  if (rules.tilted) return 0;
   switch (type) {
     case 'bumper': {
       if ((rules.flashes[`bumper${detail.index}`] ?? 0) > 0.25) return 0;
@@ -229,6 +258,12 @@ export function scoreEvent(rules, type, detail) {
       const spins = Math.max(1, Math.round(detail.speed / 90));
       award(rules, P.spinner * spins, 41, 470, `SPIN ${(P.spinner * spins).toLocaleString('en-US')}`);
       flash(rules, 'spinner', Math.min(1.2, spins * 0.08));
+      rules.spins += spins;
+      if (!rules.kickbackLit && rules.spins >= RULES.spinsForKickback) {
+        rules.kickbackLit = true;
+        rules.spins = 0;
+        callout(rules, 'KICKBACK LIT', 'THE LEFT OUTLANE IS COVERED', 2, 'sea');
+      }
       return 0;
     }
     case 'orbit':
@@ -246,6 +281,7 @@ export function scoreEvent(rules, type, detail) {
 
 /** Timers that run down every frame: combo window, ball save, flashes, popups and callouts. */
 export function tickRules(rules, dt) {
+  rules.tiltBob = Math.max(0, rules.tiltBob - dt * RULES.tiltSettle);
   rules.comboTimer = Math.max(0, rules.comboTimer - dt);
   if (rules.comboTimer === 0) rules.combo = 0;
   rules.ballSave = Math.max(0, rules.ballSave - dt);
@@ -285,11 +321,33 @@ export function bonusLines(rules) {
     ['BUOYS', t.bumpers, t.bumpers * b.bumper],
   ];
   const base = lines.reduce((sum, line) => sum + line[2], 0);
-  return { lines, base, multiplier: rules.bonusX, total: base * rules.bonusX };
+  return { lines, base, multiplier: rules.bonusX, total: rules.tilted ? 0 : base * rules.bonusX };
+}
+
+/**
+ * A nudge swings the tilt bob; it settles back over time. A swing past the limit is a warning,
+ * and the third warning tilts the ball: flippers dead, no more scoring, no bonus.
+ */
+export function nudgeTiltBob(rules) {
+  rules.tiltBob += 1;
+  if (rules.tiltBob < RULES.tiltLimit) return false;
+  rules.tiltBob = 0.6;
+  rules.tiltWarnings += 1;
+  if (rules.tiltWarnings >= 3) {
+    rules.tilted = true;
+    rules.multiball = false;
+    callout(rules, 'TILT', 'BALL LOST, NO BONUS', 3, 'storm');
+    return true;
+  }
+  callout(rules, 'DANGER', `TILT WARNING ${rules.tiltWarnings} OF 2`, 1.4, 'storm');
+  return false;
 }
 
 /** Reset what a new ball starts with; the score, locks and extra balls carry over. */
 export function startBallRules(rules) {
+  rules.tiltBob = 0;
+  rules.tiltWarnings = 0;
+  rules.tilted = false;
   rules.tally = { ramps: 0, orbits: 0, lanes: 0, targets: 0, bumpers: 0 };
   rules.bonusX = 1;
   rules.combo = 0;

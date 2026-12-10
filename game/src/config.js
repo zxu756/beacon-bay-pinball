@@ -5,8 +5,15 @@
 /** The canvas is drawn at this logical size and scaled to the window. */
 export const VIEW = { width: 1280, height: 800 };
 
-/** Where the playfield sits on the canvas: a cabinet view with a backglass left and a rule card right. */
-export const TABLE = { width: 560, height: 980, x: 416, y: 8, scale: 0.8 };
+/** The playfield in table units. */
+export const TABLE = { width: 560, height: 980 };
+
+/**
+ * How the camera shows the table (camera.js): screen rows it spans, its centre line, how much
+ * farther the top is than the flippers (0.42: the top lanes look about 70% as large), the extra
+ * width of a table seen at a tilt, the offscreen canvas resolution and the band height it draws in.
+ */
+export const TILT = { top: 10, screenHeight: 780, centerX: 474, depth: 0.42, stretch: 1.3, resolution: 1.5, band: 2 };
 
 export const PHYSICS = {
   /** One physics sub-step: small enough that the fastest ball moves less than half its radius. */
@@ -40,6 +47,9 @@ export const FLIPPER = {
   bounce: 0.28,
 };
 
+/** A nudge: how hard the cabinet shoves every ball on the playfield. */
+export const NUDGE = { side: 170, up: 210, lift: 70 };
+
 export const PLUNGER = {
   /** Seconds of holding to pull the plunger all the way back. */
   pullTime: 0.9,
@@ -63,6 +73,10 @@ export const RULES = {
   maxCombo: 5,
   maxBonusX: 6,
   extraBallAtRamps: 8,
+  spinsForKickback: 15,
+  /** Nudges inside about two seconds swing the tilt bob past its limit. */
+  tiltLimit: 2.6,
+  tiltSettle: 0.9,
   points: {
     bumper: 1000,
     bumperMultiball: 2500,

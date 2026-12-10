@@ -6,8 +6,9 @@
 
 **Beacon Bay** is an original pinball table set in a northern harbour at night: two flippers, three
 buoy pop bumpers, two slingshots, the Beacon and Whale ramps, the Gull orbit with its spinner,
-T-I-D-E rollover lanes, L-A-M-P drop targets, outlanes and a centre drain. Light the lamp, lock two
-lanterns on the Beacon ramp and ride Storm Multiball for jackpots. It runs in a desktop browser
+T-I-D-E rollover lanes, L-A-M-P drop targets, a kickback, outlanes and a centre drain, seen at a
+tilt as from the front of the cabinet. Light the lamp, lock two lanterns on the Beacon ramp and ride
+Storm Multiball for jackpots. It runs in a desktop browser
 from plain files, with no library, no build step and no network request; the art is drawn and
 the sound is synthesised by the game's own code.
 
@@ -26,9 +27,12 @@ Then open http://localhost:8080 in desktop Chrome.
 | Left flipper | Z, Left Shift or ← | left button |
 | Right flipper | /, Right Shift or → | right button |
 | Plunger | hold Space (or ↓ / Enter), let go to launch | hold both buttons, or the middle one |
+| Nudge the cabinet | X (from the left), C (from the front), V (from the right) | |
 | Pause, sound | P, M | |
 
-Each flipper press also slides the lit top lanes, so you can line up the gaps.
+Each flipper press also slides the lit top lanes, so you can line up the gaps. Nudging moves every
+ball on the table but swings the tilt bob: two warnings, and the third nudge too many tilts the ball
+(dead flippers, no bonus).
 
 ## Rules
 
@@ -40,6 +44,8 @@ Each flipper press also slides the lit top lanes, so you can line up the gaps.
 | Whale ramp (from the left flipper) | 20,000 × combo | the Storm Multiball jackpot starts here |
 | Gull orbit | 15,000 × combo | collects Extra Ball once eight ramps have lit it |
 | Skill shot | 100,000 | plunge into the flashing top lane |
+| Spinner | 200 a spin | 15 spins relight the kickback |
+| Kickback | | starts lit; fires a ball back out of the left outlane once |
 | Storm Multiball | jackpot 200,000 and growing | three balls; the jackpot alternates between the ramps and grows with every bumper; two jackpots light a 1,000,000 Super Jackpot |
 
 Ramps and the orbit made within four seconds of each other chain a combo, up to 5X. The bonus
@@ -58,8 +64,10 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `flippers.js` | flipper swing: snaps up in about 30 ms |
 | `ramps.js` | rides a ball up a ramp and drops it into an inlane |
 | `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus |
-| `game.js` | the flow of a game: plunge, play, drain, ball save, bonus count, game over |
-| `render-table.js`, `render-cabinet.js` | the playfield art and lights; the backglass and the Harbor Log rule card |
+| `game.js` | the flow of a game: plunge, play, nudge and tilt, kickback, drain, ball save, bonus count, game over |
+| `render-table.js` | the playfield art, labels and lights, drawn flat in table units |
+| `camera.js` | lays the flat playfield onto the screen in perspective, as seen standing at the cabinet |
+| `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
 | `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
 
 `tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;

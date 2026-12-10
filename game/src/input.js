@@ -1,17 +1,19 @@
 // Keyboard and mouse: hold Z / Left Shift / Left Arrow (or the left mouse button) for the left
 // flipper, / / Right Shift / Right Arrow (or the right mouse button) for the right one, hold
 // Space / Down Arrow / Enter (or the middle button, or both buttons) to pull the plunger and let go
-// to launch. P pauses, M mutes. Presses are counted, so a tap that starts and ends inside one
-// frame still flips.
+// to launch. X, C and V nudge the cabinet (mind the tilt). P pauses, M mutes. Presses are
+// counted, so a tap that starts and ends inside one frame still flips.
 
 const LEFT_KEYS = new Set(['KeyZ', 'ShiftLeft', 'ArrowLeft']);
 const RIGHT_KEYS = new Set(['Slash', 'ShiftRight', 'ArrowRight']);
 const PLUNGE_KEYS = new Set(['Space', 'ArrowDown', 'Enter']);
+/** Nudge the cabinet: X shoves from the left, V from the right, C from the front. */
+const NUDGE_KEYS = { KeyX: 'nudgeLeft', KeyC: 'nudgeUp', KeyV: 'nudgeRight' };
 
 export function createInput(target) {
   const keys = { left: false, right: false, plunge: false };
   const mouse = { left: false, right: false, middle: false };
-  const presses = { left: 0, right: 0, start: 0, pause: 0, mute: 0 };
+  const presses = { left: 0, right: 0, start: 0, pause: 0, mute: 0, nudgeLeft: 0, nudgeUp: 0, nudgeRight: 0 };
 
   const held = {
     get left() {
@@ -40,6 +42,10 @@ export function createInput(target) {
     }
     if (down && !e.repeat && code === 'KeyP') presses.pause += 1;
     if (down && !e.repeat && code === 'KeyM') presses.mute += 1;
+    if (down && !e.repeat && NUDGE_KEYS[code]) {
+      e.preventDefault();
+      presses[NUDGE_KEYS[code]] += 1;
+    }
   }
 
   window.addEventListener('keydown', (e) => onKey(e, true));
@@ -70,7 +76,7 @@ export function createInput(target) {
   /** Read and clear the presses counted since the last frame. */
   function takePresses() {
     const taken = { ...presses };
-    presses.left = presses.right = presses.start = presses.pause = presses.mute = 0;
+    for (const key of Object.keys(presses)) presses[key] = 0;
     return taken;
   }
 

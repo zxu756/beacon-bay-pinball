@@ -3,6 +3,7 @@
 // targets, lanes, spinner, flippers, ramps and balls. The static art is drawn once to an offscreen
 // canvas; everything that moves or lights is drawn every frame.
 import { FLIPPER, PHYSICS, TABLE } from './config.js';
+import { TABLE_RESOLUTION } from './camera.js';
 import {
   BUMPERS, DROP_TARGETS, INLANE_LEFT, INLANE_RIGHT, INLANES, LANE_BOTTOM, LANE_POSTS, LANE_TOP, ORBIT_GUIDE, OUTER_LEFT,
   OUTLANES, RAMPS, SHOOTER, SHOOTER_DIVIDER, SHOOTER_FLOOR, SHOOTER_OUTER, SLING_LEFT, SLING_RIGHT, SPINNER, TOP_LANES, topArc,
@@ -24,7 +25,6 @@ export const COLORS = {
   ink: '#e9f1ff',
 };
 
-const SCALE = TABLE.scale;
 /** Where the ramp toys stand: the lighthouse inside the Beacon ramp's turn, the whale on the Whale ramp's. */
 const LIGHTHOUSE = { x: 92, y: 196 };
 const WHALE = { x: 462, y: 214 };
@@ -215,6 +215,35 @@ function drawCompass(ctx, x, y, r) {
   ctx.restore();
 }
 
+/** Painted words that name every part of the table, as the plastics and inserts of a real one do. */
+function paintLabels(ctx) {
+  const label = (words, x, y, size, color, angle = 0) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.font = `bold ${size}px "Trebuchet MS", "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(5,10,30,0.85)';
+    ctx.strokeText(words, 0, 0);
+    ctx.fillStyle = color;
+    ctx.fillText(words, 0, 0);
+    ctx.restore();
+  };
+  label('TIDE LANES · SKILL SHOT', 258, 78, 12, '#9ff7dc');
+  label('BUOY BUMPERS', 258, 362, 12, '#ffd0d6');
+  label('LAMP TARGETS', 258, 494, 11, '#ffe3a0');
+  label('GULL ORBIT', 41, 380, 11, '#ffe3a0', -Math.PI / 2);
+  label('SPINNER', 41, 476, 9, '#dbe9ff');
+  label('OUTLANE', 41, 870, 9, '#ff9aa5', -Math.PI / 2);
+  label('OUTLANE', 472, 870, 9, '#ff9aa5', -Math.PI / 2);
+  label('INLANE', 80, 812, 8, '#bfe9ff', -Math.PI / 2);
+  label('INLANE', 432, 812, 8, '#bfe9ff', -Math.PI / 2);
+  label('PLUNGE', 516, 900, 9, '#dbe9ff', -Math.PI / 2);
+  label('KICKBACK', 41, 952, 9, '#ffd7dc', -Math.PI / 2);
+}
+
 /** Everything that never changes, painted once at table resolution. */
 function paintStaticArt() {
   const canvas = document.createElement('canvas');
@@ -316,13 +345,20 @@ function paintStaticArt() {
   ctx.fillStyle = apron;
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = 'rgba(255,201,74,0.85)';
-  ctx.font = 'bold 15px "Trebuchet MS", "Segoe UI", sans-serif';
+  // the drain: a red plaque under the gap between the flippers
+  ctx.fillStyle = '#3a0c14';
+  ctx.fillRect(206, 932, 100, 20);
+  ctx.strokeStyle = COLORS.coral;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(206, 932, 100, 20);
+  ctx.fillStyle = '#ff8a96';
+  ctx.font = 'bold 13px "Trebuchet MS", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('BEACON  BAY', 256, 952);
-  ctx.fillStyle = 'rgba(200,220,255,0.6)';
-  ctx.font = '10px "Trebuchet MS", "Segoe UI", sans-serif';
-  ctx.fillText('LIGHT THE LAMP · LOCK TWO LANTERNS · RIDE THE STORM', 256, 968);
+  ctx.fillText('▼ DRAIN ▼', 256, 947);
+  ctx.fillStyle = 'rgba(255,201,74,0.9)';
+  ctx.font = 'bold 15px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.fillText('BEACON  BAY', 256, 969);
+  paintLabels(ctx);
 
   // rails and guides
   const rails = [topArc(), OUTER_LEFT, ORBIT_GUIDE, SHOOTER_OUTER, SHOOTER_DIVIDER, SHOOTER_FLOOR, INLANE_LEFT, INLANE_RIGHT];
@@ -379,17 +415,30 @@ function drawSling(ctx, points, flashing) {
 }
 
 /** A buoy pop bumper: red-and-white cap, coral skirt, and a flash when it fires. */
-function drawBumper(ctx, b, flashing, index) {
+function drawBumper(ctx, base, flashing, index) {
+  const lift = 12;
+  const b = { x: base.x, y: base.y - lift, r: base.r };
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 5;
+  // the bumper's body: a short cylinder standing on the playfield
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(base.x + 4, base.y + 6, base.r + 2, base.r, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const body = ctx.createLinearGradient(base.x - base.r, 0, base.x + base.r, 0);
+  body.addColorStop(0, '#7d1f2c');
+  body.addColorStop(0.45, flashing ? '#ffcf6a' : '#e2e8f4');
+  body.addColorStop(1, '#5b1620');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(base.x, base.y, base.r, 0, Math.PI);
+  ctx.lineTo(base.x - base.r, b.y);
+  ctx.arc(b.x, b.y, b.r, Math.PI, 0, true);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = flashing ? COLORS.gold : '#c43a4b';
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
   if (flashing) {
     const halo = ctx.createRadialGradient(b.x, b.y, b.r * 0.5, b.x, b.y, b.r * 2.2);
     halo.addColorStop(0, 'rgba(255,214,110,0.8)');
@@ -432,17 +481,28 @@ function drawFlipper(ctx, f) {
   const lift = flipperLift(f);
   const angle = Math.atan2(tip.y - f.py, tip.x - f.px);
   const len = FLIPPER.length;
+  const outline = (c) => {
+    c.beginPath();
+    c.arc(0, 0, FLIPPER.pivotRadius, Math.PI / 2, -Math.PI / 2);
+    c.lineTo(len, -FLIPPER.tipRadius);
+    c.arc(len, 0, FLIPPER.tipRadius, -Math.PI / 2, Math.PI / 2);
+    c.closePath();
+  };
+  // the flipper's side wall, seen because the table tilts toward the player
   ctx.save();
-  ctx.translate(f.px, f.py);
+  ctx.translate(f.px, f.py + 5);
   ctx.rotate(angle);
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 4;
-  ctx.beginPath();
-  ctx.arc(0, 0, FLIPPER.pivotRadius, Math.PI / 2, -Math.PI / 2);
-  ctx.lineTo(len, -FLIPPER.tipRadius);
-  ctx.arc(len, 0, FLIPPER.tipRadius, -Math.PI / 2, Math.PI / 2);
-  ctx.closePath();
+  outline(ctx);
+  ctx.fillStyle = '#8c8a83';
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(f.px, f.py);
+  ctx.rotate(angle);
+  outline(ctx);
   ctx.fillStyle = '#f5f2ea';
   ctx.fill();
   ctx.shadowBlur = 0;
@@ -461,6 +521,18 @@ function drawFlipper(ctx, f) {
 function drawBall(ctx, ball, height = 0) {
   const r = ball.r * (1 + height * 0.22);
   ctx.save();
+  // a fast ball leaves a short streak behind it
+  const speed = Math.hypot(ball.vx, ball.vy);
+  if (!ball.ride && speed > 900) {
+    for (let k = 1; k <= 3; k += 1) {
+      ctx.globalAlpha = 0.16 / k;
+      ctx.fillStyle = '#cfe8ff';
+      ctx.beginPath();
+      ctx.arc(ball.x - (ball.vx / speed) * k * 9, ball.y - (ball.vy / speed) * k * 9, r * (1 - k * 0.12), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
   ctx.ellipse(ball.x + 4 + height * 10, ball.y + 5 + height * 12, r, r * 0.8, 0, 0, Math.PI * 2);
@@ -555,8 +627,7 @@ export function drawTable(ctx, game) {
   const flashes = rules.flashes;
   const blink = Math.floor(time * 4) % 2 === 0;
   ctx.save();
-  ctx.translate(TABLE.x, TABLE.y);
-  ctx.scale(SCALE, SCALE);
+  ctx.setTransform(TABLE_RESOLUTION, 0, 0, TABLE_RESOLUTION, 0, 0);
   ctx.drawImage(staticArt, 0, 0, TABLE.width, TABLE.height);
 
   // the lighthouse beam sweeps while the game runs
@@ -617,6 +688,7 @@ export function drawTable(ctx, game) {
   }
   for (const s of INLANES) lamp(ctx, s.x, s.y + 14, 6, COLORS.auroraBlue, !!flashes[`inlane-${s.side}`], '');
   for (const s of OUTLANES) lamp(ctx, s.x, s.y + 14, 6, COLORS.coral, !!flashes[`outlane-${s.side}`], '');
+  lamp(ctx, 41, 912, 8, COLORS.coral, rules.kickbackLit ? (flashes.kickback ? blink : true) : !!flashes.kickback, '');
 
   // posts, slings, bumpers
   for (const x of LANE_POSTS) {
@@ -640,13 +712,18 @@ export function drawTable(ctx, game) {
       ctx.fillStyle = '#05080f';
       ctx.fillRect(t.x - t.half, t.y - 3, t.half * 2, 6);
     } else {
+      // an upright plate: its face toward the player, its top edge catching the light
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(t.x - t.half + 3, t.y + 2, t.half * 2 - 2, 8);
       ctx.fillStyle = flashes[`target${i}`] ? '#ffffff' : COLORS.gold;
-      ctx.fillRect(t.x - t.half + 1, t.y - 6, t.half * 2 - 2, 12);
+      ctx.fillRect(t.x - t.half + 1, t.y - 20, t.half * 2 - 2, 24);
+      ctx.fillStyle = '#fff3c4';
+      ctx.fillRect(t.x - t.half + 1, t.y - 20, t.half * 2 - 2, 4);
       ctx.fillStyle = '#3b2a06';
-      ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+      ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(t.letter, t.x, t.y + 0.5);
+      ctx.fillText(t.letter, t.x, t.y - 6);
     }
   }
 
@@ -697,10 +774,17 @@ export function drawTable(ctx, game) {
     ctx.save();
     ctx.fillStyle = 'rgba(10,20,45,0.85)';
     const label = pointOnRamp(ramp, 120);
-    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText(ramp.id === 'beacon' ? 'BEACON' : 'WHALE', label.x, label.y);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(8,16,40,0.85)';
+    ctx.fillRect(label.x - 30, label.y - 16, 60, 32);
+    ctx.strokeStyle = ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(label.x - 30, label.y - 16, 60, 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(ramp.id === 'beacon' ? 'BEACON' : 'WHALE', label.x, label.y - 6);
+    ctx.fillText('RAMP', label.x, label.y + 8);
     ctx.restore();
   }
   // the toys standing at the top of each ramp: the lighthouse and the whale

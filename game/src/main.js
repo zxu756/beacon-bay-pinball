@@ -1,17 +1,20 @@
 // Boot and the one loop: read the keyboard and mouse, advance the game in fixed 1/120 s ticks
-// (several in a slow frame, none in a fast one) and paint the cabinet and playfield. The canvas
-// keeps its 1280 x 800 cabinet layout and scales to fit the window.
+// (several in a slow frame, none in a fast one) and paint: the playfield flat onto the camera's
+// canvas, the camera's tilted view of it, then the cabinet around it. The canvas keeps its
+// 1280 x 800 cabinet layout and scales to fit the window.
 import { VIEW } from './config.js';
 import { createInput } from './input.js';
 import { createGame, TICK, tickGame } from './game.js';
 import { drawTable } from './render-table.js';
 import { drawCabinet, drawCabinetBackground } from './render-cabinet.js';
+import { blitTable, createCamera } from './camera.js';
 import { toggleMute, wakeAudio } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const input = createInput(canvas);
 const game = createGame();
+const camera = createCamera();
 
 /** Fit the cabinet to the window at the screen's pixel density, letterboxed. */
 function fitCanvas() {
@@ -28,11 +31,16 @@ function paint() {
   const s = Number(canvas.dataset.scale);
   ctx.setTransform(s, 0, 0, s, 0, 0);
   drawCabinetBackground(ctx);
-  drawTable(ctx, game);
+  drawTable(camera.ctx, game);
+  // a nudge shakes the whole table for a moment
+  const k = game.shake.time > 0 ? game.shake.time / 0.12 : 0;
+  ctx.translate(game.shake.x * k, game.shake.y * k);
+  blitTable(ctx, camera);
+  ctx.setTransform(s, 0, 0, s, 0, 0);
   drawCabinet(ctx, game);
 }
 
-const NO_PRESSES = { left: 0, right: 0, start: 0, pause: 0, mute: 0 };
+const NO_PRESSES = { left: 0, right: 0, start: 0, pause: 0, mute: 0, nudgeLeft: 0, nudgeUp: 0, nudgeRight: 0 };
 let pending = { ...NO_PRESSES };
 let last = null;
 let lag = 0;

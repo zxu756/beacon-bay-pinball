@@ -2,12 +2,12 @@
 // screen through three balls (plunge, play, drain, bonus count) to game over. It advances in fixed
 // 1/120 s ticks, each split into four physics sub-steps, and turns the physics' switch events into
 // score with rules.js and into sound with audio.js.
-import { PHYSICS, PLUNGER, RULES } from './config.js';
+import { NUDGE, PHYSICS, PLUNGER, RULES } from './config.js';
 import { buildRails, SHOOTER } from './table-layout.js';
 import { createFlippers, swingFlippers } from './flippers.js';
 import { createBall, stepBalls } from './physics.js';
 import { advanceRide, startRide } from './ramps.js';
-import { bonusLines, callout, createRules, endMultiball, rotateLanes, scoreEvent, startBallRules, tickRules } from './rules.js';
+import { bonusLines, callout, createRules, endMultiball, nudgeTiltBob, rotateLanes, scoreEvent, startBallRules, tickRules } from './rules.js';
 import { loadHighScores, recordHighScore } from './highscores.js';
 import { sounds } from './audio.js';
 
@@ -26,6 +26,7 @@ export function createGame() {
     plungerPull: 0,
     pulling: false,
     autoPlunge: 0,
+    shake: { x: 0, y: 0, time: 0 },
     bonus: null,
     bonusShown: 0,
     bonusClock: 0,
@@ -129,9 +130,20 @@ function onEvent(game, type, detail) {
     s.rampUp();
     return;
   }
+  if (type === 'outlane' && detail.side === 'left' && r.kickbackLit && !r.tilted) {
+    // the kickback fires the ball straight back up the outlane
+    detail.ball.vx = 30;
+    detail.ball.vy = -1650;
+    r.kickbackLit = false;
+    r.spins = 0;
+    r.flashes.kickback = 1.2;
+    callout(r, 'KICKBACK', '15 SPINS TO RELIGHT', 1.6, 'sea');
+    s.sling();
+    return;
+  }
   if (type === 'drain') {
     const live = game.balls.filter((b) => b.live).length;
-    if (r.ballSave > 0) {
+    if (r.ballSave > 0 && !r.tilted) {
       callout(r, 'BALL SAVED', 'HERE IT COMES', 1.6, 'aurora');
       s.save();
       serveBall(game, true);
@@ -160,12 +172,30 @@ function onEvent(game, type, detail) {
   for (let i = 0; i < added; i += 1) serveBall(game, true);
 }
 
+/** Shove the cabinet: every ball on the playfield gets a push, the view shakes, the tilt bob swings. */
+function nudge(game, dx, dy) {
+  for (const ball of game.balls) {
+    if (!ball.live || ball.ride || (ball.x > 494 && ball.y > 600)) continue;
+    ball.vx += dx;
+    ball.vy += dy;
+  }
+  game.shake = { x: Math.sign(dx) * 6, y: dy < 0 ? -5 : -2, time: 0.12 };
+  if (nudgeTiltBob(game.rules)) game.sound.tilt();
+}
+
 /** One fixed tick of play: flippers, plunger, physics sub-steps, ramp rides and the rule timers. */
 function tickPlay(game, held, presses) {
   const r = game.rules;
   const emit = (type, detail) => onEvent(game, type, detail);
-  game.flippers[0].held = held.left;
-  game.flippers[1].held = held.right;
+  if (!r.tilted) {
+    if (presses.nudgeLeft > 0) nudge(game, NUDGE.side, -NUDGE.lift);
+    if (presses.nudgeRight > 0) nudge(game, -NUDGE.side, -NUDGE.lift);
+    if (presses.nudgeUp > 0) nudge(game, 0, -NUDGE.up);
+  }
+  game.shake.time = Math.max(0, game.shake.time - TICK);
+  // a tilted ball plays on with dead flippers until it drains
+  game.flippers[0].held = held.left && !r.tilted;
+  game.flippers[1].held = held.right && !r.tilted;
   if (presses.left > 0) {
     rotateLanes(r, -1);
     game.sound.flipper();

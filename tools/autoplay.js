@@ -3,7 +3,8 @@
 // down an inlane (a cradle), lets it roll and flips after a set delay to aim at a shot (the delays
 // come from tools/shot-lab.mjs), flips at anything else falling onto a flipper, holds Space to
 // plunge and starts a new game when one ends. Settings come from window.__autoplay, set before
-// running: seconds to play, aim delays, and screenshots to take, each when its condition first holds.
+// running: seconds to play, aim delays, cradle: false to only flip at falling balls (a shorter
+// game), and screenshots to take, each when its condition first holds.
 // Run with the Playwright MCP's browser_run_code (filename: tools/autoplay.js).
 async (page) => {
   const opts = await page.evaluate(() => window.__autoplay ?? {});
@@ -100,7 +101,7 @@ async (page) => {
         const cradled = mine.find((b) => Math.hypot(b.vx, b.vy) < 45 && b.y > 815 && b.y < 852 && (side === 'left' ? b.x > 140 && b.x < 185 : b.x > 327 && b.x < 372));
         const falling = mine.some((b) => b.y > 800 + (flips % 4) * 9 && b.y < 912 && b.vy > 120 && b.x > 125 && b.x < 387);
         if (me.state === 'idle') {
-          if (inlane && inPlay.length === 1) {
+          if (inlane && inPlay.length === 1 && opts.cradle !== false) {
             await down(side);
             me.state = 'cradle';
             me.restSince = 0;
