@@ -37,7 +37,9 @@ export function createTable3d(canvas) {
     m.flippers[f.side] = { body: up(buildFlipper(dir, length)), rubber: up(buildFlipperRubber(dir, length)) };
   }
   m.ball = up(sphere(PHYSICS.ballRadius, 16, 24));
-  m.cabinet = up(buildCabinet());
+  const cabinet = buildCabinet();
+  m.cabinet = up(cabinet.body);
+  m.trim = up(cabinet.trim);
   m.lockdown = up(box(W + 70, 12, 18, CHROME));
   const a = SCENERY.apron;
   m.apronBody = up(merge(box(a.x1 - a.x0, a.top, a.y1 - a.y0, [0.1, 0.13, 0.26]), box(a.x1 - a.x0, 2.5, 3, [1, 0.8, 0.4]), 0, a.top - 2.5, -(a.y1 - a.y0) / 2));
@@ -146,16 +148,16 @@ function buildCompassRim() {
   return wallAlong(ring, 5, 0.4, [1, 0.78, 0.36]);
 }
 
-/** The cabinet: wooden side walls and the back panel, standing round the playfield. */
+/** The cabinet: side walls and back panel (painted by the shader's cabinet mode) and their chrome trim. */
 function buildCabinet() {
-  const wood = [0.42, 0.26, 0.15];
-  const mesh = emptyMesh();
-  merge(mesh, box(26, 120, H + 60, wood), -W / 2 - 13, 0, 0);
-  merge(mesh, box(26, 120, H + 60, wood), W / 2 + 13, 0, 0);
-  merge(mesh, box(W + 52, 170, 26, [0.06, 0.08, 0.18]), 0, 0, -H / 2 - 13);
-  merge(mesh, box(6, 6, H + 60, CHROME), -W / 2 - 13, 120, 0);
-  merge(mesh, box(6, 6, H + 60, CHROME), W / 2 + 13, 120, 0);
-  return mesh;
+  const body = emptyMesh();
+  merge(body, box(26, 120, H + 60, [1, 1, 1]), -W / 2 - 13, 0, 0);
+  merge(body, box(26, 120, H + 60, [1, 1, 1]), W / 2 + 13, 0, 0);
+  merge(body, box(W + 52, 170, 26, [1, 1, 1]), 0, 0, -H / 2 - 13);
+  const trim = emptyMesh();
+  merge(trim, box(6, 6, H + 60, CHROME), -W / 2 - 13, 120, 0);
+  merge(trim, box(6, 6, H + 60, CHROME), W / 2 + 13, 120, 0);
+  return { body, trim };
 }
 
 /** The lighthouse outside the top arch: red-and-white tower, glowing lamp room. */
@@ -291,7 +293,8 @@ export function drawTable3d(t3, game, texture, width, height) {
   const at = (x, y, z) => translation(x, y, z);
   const id = at(0, 0, 0);
   drawMesh(r, m.playfield, id, { mode: 1, tint: modeTint(game) });
-  drawMesh(r, m.cabinet, id, { shine: 12, spec: 0.12 });
+  drawMesh(r, m.cabinet, id, { mode: 4, shine: 12, spec: 0.12 });
+  drawMesh(r, m.trim, id, { mode: 2 });
   drawMesh(r, m.lockdown, at(0, 0, H / 2 + 33), { mode: 2 });
   drawMesh(r, m.rails, id, { mode: 2, tint: [0.95, 0.97, 1] });
   drawMesh(r, m.slingBody, id, { shine: 40, spec: 0.5, emissive: rules.flashes['sling-left'] || rules.flashes['sling-right'] ? [0.25, 0.2, 0.05] : [0, 0, 0] });

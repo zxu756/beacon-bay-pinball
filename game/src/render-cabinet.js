@@ -37,7 +37,6 @@ export function drawCabinetBackground(ctx, game) {
     ctx.fillStyle = wood;
     ctx.fill();
     ctx.clip();
-    // the grain runs from the front of the cabinet toward the back
     ctx.strokeStyle = 'rgba(255,214,160,0.07)';
     ctx.lineWidth = 2;
     for (let k = 0; k < 14; k += 1) {
@@ -47,14 +46,12 @@ export function drawCabinetBackground(ctx, game) {
       ctx.lineTo(w.edgeBottom.x + (w.railBottom.x - w.edgeBottom.x) * u, w.edgeBottom.y + (w.railBottom.y - w.edgeBottom.y) * u);
       ctx.stroke();
     }
-    // light from the playfield spills onto the wall near the glass
     const spill = ctx.createLinearGradient(w.edgeBottom.x, 0, w.edgeBottom.x - w.side * -120, 0);
     spill.addColorStop(0, 'rgba(90,170,255,0.18)');
     spill.addColorStop(1, 'rgba(90,170,255,0)');
     ctx.fillStyle = spill;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     ctx.restore();
-    // the chrome side rail along the top of the wall
     for (const [width, color] of [[16, '#2a2f3a'], [10, '#aeb8c8'], [3, '#ffffff']]) {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
@@ -63,7 +60,6 @@ export function drawCabinetBackground(ctx, game) {
       ctx.lineTo(w.railBottom.x, w.railBottom.y);
       ctx.stroke();
     }
-    // the playfield's own edge: a dark seam where wood meets the glass
     ctx.strokeStyle = 'rgba(0,0,0,0.7)';
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -178,7 +174,6 @@ function drawScorePanel(ctx, game) {
   text(ctx, 'NIGHT HARBOUR PINBALL', x + 20, y + 58, 11, 'rgba(210,225,255,0.75)');
   if (game.mode !== 'attract') text(ctx, `BALL ${Math.min(r.ball, RULES.ballsPerGame)} / ${RULES.ballsPerGame}`, x + w - 18, y + 58, 13, COLORS.gold, 'right');
 
-  // the score display: the score, labelled, or a call-out as it happens
   const callout = r.callouts[0];
   const status = missionStatus(r);
   const lines = [];
@@ -193,7 +188,6 @@ function drawScorePanel(ctx, game) {
   }
   scoreDisplay(ctx, x + 12, y + 70, w - 24, 116, lines);
 
-  // readouts
   const row = y + 208;
   const cells = [
     ['BONUS', `${r.bonusX}X`, COLORS.aurora],
@@ -215,7 +209,6 @@ function drawScorePanel(ctx, game) {
   for (let k = 0; k < 3; k += 1) lamp(ctx, x + 58 + k * 18, row + 72, 6, COLORS.coral, warnings > k, '');
   text(ctx, r.tilted ? 'TILT!' : warnings > 0 ? 'CAREFUL' : 'NUDGE X · C · V', x + 118, row + 77, 11, r.tilted ? COLORS.coral : 'rgba(200,220,255,0.6)', 'left', 'normal');
 
-  // the Harbor Log: every goal and its lights
   let m = y + 312;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
   ctx.fillRect(x + 16, m - 18, w - 32, 1);
@@ -238,7 +231,6 @@ function drawScorePanel(ctx, game) {
   const rampsToEb = Math.max(0, RULES.extraBallAtRamps - r.gameTally.ramps);
   missionRow(ctx, x + 18, m, 'EXTRA BALL · KICKBACK', ['EB', 'KB'], [r.extraBallLit, !!r.kickbackLit], COLORS.coral, r.extraBallLit ? 'SHOOT THE ORBIT' : r.extraBallGiven ? 'EB COLLECTED' : `EB IN ${rampsToEb} RAMPS`);
 
-  // the score to beat
   m += 60;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
   ctx.fillRect(x + 16, m - 18, w - 32, 1);
@@ -249,7 +241,6 @@ function drawScorePanel(ctx, game) {
     text(ctx, fmt(entry.score), x + w - 18, m + 20 + k * 18, 12, mine ? COLORS.aurora : COLORS.ink, 'right');
   });
 
-  // controls
   m += 84;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
   ctx.fillRect(x + 16, m - 16, w - 32, 1);

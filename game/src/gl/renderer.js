@@ -64,8 +64,27 @@ void main() {
     vec3 tex = texture2D(uTexture, vUV).rgb;
     color = tex * uTint * 1.08;
     for (int i = 0; i < 4; i++) {
-      float dist = length(uLightPos[i] - vWorld);
-      color += tex * uLightColor[i] * 0.5 / (1.0 + dist * dist * 0.00008);
+      vec3 d = uLightPos[i] - vWorld;
+      float fall = 1.0 / (1.0 + dot(d, d) * 0.00008);
+      color += tex * uLightColor[i] * 0.5 * fall;
+      // the playfield is glossy: each light glints off it
+      color += uLightColor[i] * pow(max(dot(n, normalize(normalize(d) + v)), 0.0), 60.0) * 1.4 * fall;
+    }
+  } else if (uMode == 4) {
+    // cabinet: wood on top, night-harbour art on the side blades and back panel
+    float along = vWorld.z + vWorld.x;
+    if (n.y > 0.5) {
+      color = shade(vec3(0.36, 0.21, 0.12) * (0.85 + 0.15 * sin(along * 0.09 + sin(along * 0.011) * 4.0)), n, v);
+    } else {
+      float h = vWorld.y / 120.0;
+      vec3 art = mix(vec3(0.04, 0.06, 0.18), vec3(0.32, 0.14, 0.44), clamp(h, 0.0, 1.0));
+      art += step(0.993, fract(sin(dot(floor(vec2(along, vWorld.y) / 5.0), vec2(12.99, 78.23))) * 43758.5)) * step(0.45, h);
+      float crest = 0.3 + 0.05 * sin(along * 0.035);
+      art = mix(art, mix(vec3(0.02, 0.12, 0.28), vec3(0.08, 0.42, 0.58), h / crest), smoothstep(crest + 0.012, crest - 0.012, h));
+      art = mix(art, vec3(0.4, 0.7, 0.85), 1.0 - smoothstep(0.004, 0.02, abs(h - crest)));
+      art = mix(art, vec3(0.25, 0.55, 0.72), 1.0 - smoothstep(0.003, 0.015, abs(h - crest + 0.11 + 0.03 * sin(along * 0.05 + 2.0))));
+      art = mix(art, vec3(1.0, 0.78, 0.36), 1.0 - smoothstep(0.012, 0.02, abs(h - 0.9)));
+      color = art + shade(art, n, v) * 0.35;
     }
   } else if (uMode == 2) {
     vec3 r = reflect(-v, n);
@@ -166,7 +185,7 @@ export function beginFrame(r, { width, height, viewProj, eye, keyDir, lights, te
   gl.uniform1i(uniform.uTexture, 0);
 }
 
-/** Draw a mesh: mode 0 lit, 1 texture, 2 chrome, 3 emissive; tint, glow, alpha, shine, specular. */
+/** Draw a mesh: mode 0 lit, 1 texture, 2 chrome, 3 emissive, 4 cabinet art; tint, glow, alpha, shine, specular. */
 export function drawMesh(r, buffers, model, material) {
   const { gl, attrib, uniform } = r;
   const bind = (buffer, loc, size) => {

@@ -76,10 +76,10 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `ramp-art.js` | the ramps standing off the playfield: shadow, posts, plastic climb, chrome wireform |
 | `palette.js` | the colours and shared drawing helpers |
 | `table3d.js` | the 3D table: every wall drawn as the exact capsule the ball hits, ramps on brackets standing on the walls, toys only where no ball goes |
-| `gl/renderer.js`, `gl/meshes.js`, `gl/mat4.js` | the small WebGL renderer: shader and lights, geometry builders, matrix maths |
+| `gl/renderer.js`, `gl/meshes.js`, `gl/mat4.js` | the small WebGL renderer: shader and lights (a glossy playfield, night-harbour art on the cabinet walls), geometry builders, matrix maths |
 | `camera.js` | the 2D view's perspective, used when WebGL is not available |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
-| `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
+| `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop and its glow layer (a small blurred copy of the table's brightest parts, screened over it) |
 
 `tools/judge-view.py` builds an approximation of the judge's view of a dossier (the contact sheet
 and a short outline) for local mock judging. `tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;

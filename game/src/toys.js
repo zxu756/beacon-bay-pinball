@@ -9,7 +9,6 @@ export function drawSlingshot(ctx, points, flashing) {
   const lifted = points.map(([x, y]) => [x, y - 10]);
   ctx.save();
   ctx.lineJoin = 'round';
-  // shadow and the plastic's side walls, standing 10 units off the playfield
   ctx.fillStyle = 'rgba(0,0,10,0.45)';
   path(ctx, points.map(([x, y]) => [x + 5, y + 6]));
   ctx.closePath();
@@ -26,7 +25,6 @@ export function drawSlingshot(ctx, points, flashing) {
     ctx.fillStyle = flashing ? '#d8a13a' : '#9fa9bf';
     ctx.fill();
   }
-  // the top plastic: a lit insert under clear plastic
   path(ctx, lifted);
   ctx.closePath();
   const [a, b, c] = lifted;
@@ -42,7 +40,6 @@ export function drawSlingshot(ctx, points, flashing) {
   ctx.lineTo((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3);
   ctx.closePath();
   ctx.fill();
-  // the rubber ring around it, its kicking face thicker
   ctx.strokeStyle = '#2a0b12';
   ctx.lineWidth = 9;
   path(ctx, lifted);
@@ -62,7 +59,6 @@ export function drawBumper(ctx, base, flashing, index) {
   const lift = 26;
   const b = { x: base.x, y: base.y - lift, r: base.r };
   ctx.save();
-  // the bumper's body: a short cylinder standing on the playfield
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
   ctx.ellipse(base.x + 4, base.y + 6, base.r + 2, base.r, 0, 0, Math.PI * 2);
@@ -82,7 +78,6 @@ export function drawBumper(ctx, base, flashing, index) {
   ctx.beginPath();
   ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
   ctx.fill();
-  // chrome ring round the cap
   const rim = ctx.createLinearGradient(b.x - b.r, b.y - b.r, b.x + b.r, b.y + b.r);
   rim.addColorStop(0, '#ffffff');
   rim.addColorStop(0.5, '#8d98ad');
@@ -141,7 +136,6 @@ export function drawFlipper(ctx, f) {
     c.arc(len, 0, FLIPPER.tipRadius, -Math.PI / 2, Math.PI / 2);
     c.closePath();
   };
-  // the flipper's side wall, seen because the table tilts toward the player
   ctx.save();
   ctx.translate(f.px, f.py + 5);
   ctx.rotate(angle);
@@ -178,7 +172,6 @@ export function drawFlipper(ctx, f) {
 export function drawBall(ctx, ball, height = 0) {
   const r = ball.r * (1 + height * 0.22);
   ctx.save();
-  // a fast ball leaves a short streak behind it
   const speed = Math.hypot(ball.vx, ball.vy);
   if (!ball.ride && speed > 900) {
     for (let k = 1; k <= 3; k += 1) {
@@ -234,7 +227,6 @@ export function drawLighthouse(ctx, x, y, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  // rock
   ctx.fillStyle = '#1b2440';
   ctx.beginPath();
   ctx.moveTo(-40, 80);
@@ -242,7 +234,6 @@ export function drawLighthouse(ctx, x, y, s) {
   ctx.quadraticCurveTo(30, 52, 44, 80);
   ctx.closePath();
   ctx.fill();
-  // tower with red and white bands
   ctx.beginPath();
   ctx.moveTo(-14, 62);
   ctx.lineTo(-9, -20);
@@ -256,7 +247,6 @@ export function drawLighthouse(ctx, x, y, s) {
   ctx.fillStyle = '#d9414e';
   for (let band = -12; band < 62; band += 22) ctx.fillRect(-20, band, 40, 11);
   ctx.restore();
-  // gallery and lamp room
   ctx.fillStyle = '#2a2f45';
   ctx.fillRect(-14, -24, 28, 5);
   ctx.fillStyle = '#ffd86a';
@@ -342,7 +332,6 @@ export function drawStormLantern(ctx, x, y, lit, time) {
     ctx.lineTo(x + dx, y - 8);
     ctx.stroke();
   }
-  // the flame inside
   const flicker = lit ? 1 + Math.sin(time * 18) * 0.12 : 0.7;
   ctx.fillStyle = lit ? '#fff4c2' : 'rgba(255,220,150,0.45)';
   ctx.beginPath();

@@ -21,10 +21,8 @@ export function drawTable(ctx, game, flat = false) {
   ctx.drawImage(staticArt, 0, 0, TABLE.width, TABLE.height);
   if (rules.aurora > 0) drawAuroraSky(ctx, time);
 
-  // the lighthouse beam sweeps while the game runs
   ctx.save();
   const beam = Math.sin(time * 0.8) * 0.9 + 0.2;
-  // in 3D the beam starts at the modelled lighthouse
   if (flat) ctx.translate(SCENERY.lighthouse.x, SCENERY.lighthouse.y);
   else ctx.translate(LIGHTHOUSE.x, LIGHTHOUSE.y - 38);
   ctx.rotate(beam);
@@ -40,20 +38,31 @@ export function drawTable(ctx, game, flat = false) {
   ctx.fill();
   ctx.restore();
 
-  // insert lights: the shots and what they are worth now
   const beaconHot = rules.lockLit || (rules.multiball && rules.jackpotRamp === 'beacon');
   const whaleHot = rules.multiball && rules.jackpotRamp === 'whale';
   const comboHot = rules.comboTimer > 0;
   const orbitReady = !rules.mission && !rules.multiball && rules.aurora === 0;
   const auroraReady = orbitReady && rules.missionsDone.every(Boolean);
-  const orbitLabel = rules.extraBallLit ? 'EXTRA' : auroraReady ? 'AURORA' : orbitReady ? 'MISSION' : rules.mission?.id === 'song' ? 'SONG' : 'ORBIT';
+  const orbitLabel = rules.extraBallLit ? 'EXTRA BALL' : auroraReady ? 'AURORA' : orbitReady ? 'MISSION' : rules.mission?.id === 'song' ? 'WHALE SONG' : 'GULL ORBIT';
+  const orbitLit = rules.extraBallLit || auroraReady ? blink : orbitReady || comboHot || flashes.orbit > 0;
   arrowInsert(ctx, 100, 578, -0.32, rules.lockLit ? COLORS.gold : COLORS.aurora, beaconHot ? blink : comboHot || flashes.beacon > 0, rules.multiball && rules.jackpotRamp === 'beacon' ? (rules.superLit ? 'SUPER' : 'JACKPOT') : rules.lockLit ? 'LOCK' : 'BEACON');
-  arrowInsert(ctx, 50, 655, -0.5, COLORS.gold, rules.extraBallLit || auroraReady ? blink : orbitReady || comboHot || flashes.orbit > 0, orbitLabel);
+  // the orbit's arrow and award stand in the orbit lane, read along it
+  arrowInsert(ctx, 41, 470, 0, COLORS.gold, orbitLit, null);
+  ctx.save();
+  ctx.translate(41, 372);
+  ctx.rotate(-Math.PI / 2);
+  ctx.font = 'bold 14px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(5,10,30,0.85)';
+  ctx.strokeText(orbitLabel, 0, 0);
+  ctx.fillStyle = orbitLit ? '#ffe3a0' : 'rgba(255,227,160,0.6)';
+  ctx.fillText(orbitLabel, 0, 0);
+  ctx.restore();
   arrowInsert(ctx, 452, 578, 0.12, COLORS.auroraBlue, whaleHot ? blink : comboHot || flashes.whale > 0, whaleHot ? (rules.superLit ? 'SUPER' : 'JACKPOT') : 'WHALE');
-  // the two locked lanterns, in the compass's lower rim
   for (let i = 0; i < 2; i += 1) lamp(ctx, 238 + i * 36, 724, 11, COLORS.gold, rules.locked > i || (rules.multiball && blink), String(i + 1));
   ctx.textAlign = 'center';
-  // bonus multiplier lights around the compass
   for (let i = 2; i <= 6; i += 1) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
     lamp(ctx, 256 + Math.cos(a) * 72, 652 + Math.sin(a) * 72, 13, COLORS.aurora, rules.bonusX >= i, `${i}X`);
@@ -63,42 +72,34 @@ export function drawTable(ctx, game, flat = false) {
   ctx.fillStyle = 'rgba(230,240,255,0.9)';
   ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
   ctx.fillText('STORM', 256, 690);
-  // the four harbor missions, and AURORA once all four are done
   MISSIONS.forEach((m, i) => {
     const active = rules.mission && rules.mission.index === i;
     lamp(ctx, 214 + i * 28, 538, 11, COLORS.violet, rules.missionsDone[i] || (active && blink), m.letter);
   });
   drawAuroraInsert(ctx, rules.aurora > 0 ? true : auroraReady ? blink : false, time);
-  // lamp target letters
   for (let i = 0; i < DROP_TARGETS.length; i += 1) {
     const t = DROP_TARGETS[i];
     lamp(ctx, t.x, t.y + 30, 11, COLORS.gold, rules.targetsDown[i] || (rules.lockLit && blink), t.letter);
   }
-  // shoot again and ball save between the flippers
   lamp(ctx, 256, 872, 10, COLORS.coral, rules.ballSave > 0 ? blink || rules.ballSave > 3 : rules.extraBalls > 0, '');
   ctx.fillStyle = rules.ballSave > 0 || rules.extraBalls > 0 ? '#ffd7dc' : 'rgba(255,180,190,0.45)';
   ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
   ctx.fillText(rules.ballSave > 0 ? 'BALL SAVE' : 'SHOOT AGAIN', 256, 852);
 
-  // top lanes with their letters
   for (let i = 0; i < TOP_LANES.length; i += 1) {
     const lane = TOP_LANES[i];
     const skill = rules.skillLive && rules.skillLane === i && blink;
     lamp(ctx, lane.x, lane.y + 4, 11, skill ? COLORS.violet : COLORS.aurora, rules.lanes[i] || skill || !!flashes[`lane${i}`], lane.letter);
   }
-  // lane inserts: arrows down each inlane to the flipper, and the red outlane lights
   for (const s of INLANES) laneArrows(ctx, s.x, s.y - 30, COLORS.auroraBlue, !!flashes[`inlane-${s.side}`] || rules.comboTimer > 0);
   for (const s of OUTLANES) laneArrows(ctx, s.x, s.y - 30, COLORS.coral, !!flashes[`outlane-${s.side}`]);
   lamp(ctx, 41, 912, 8, COLORS.coral, rules.kickbackLit ? (flashes.kickback ? blink : true) : !!flashes.kickback, '');
 
-  // general illumination: warm light pooling behind the slingshots and round the bumpers
   drawGeneralIllumination(ctx);
 
-  // posts, slings, bumpers
   if (flat) drawContactShadows(ctx, game);
   else {
     for (const x of LANE_POSTS) {
-      // a lane guide: a rubber-wrapped wall with a chrome cap at each end
       ctx.lineCap = 'round';
       ctx.strokeStyle = 'rgba(0,0,10,0.45)';
       ctx.lineWidth = 11;
@@ -124,14 +125,12 @@ export function drawTable(ctx, game, flat = false) {
     for (let i = 0; i < BUMPERS.length; i += 1) drawBumper(ctx, BUMPERS[i], !!flashes[`bumper${i}`], i);
   }
 
-  // drop targets: up they are tall gold plates, down they are slots in the playfield
   for (let i = 0; i < DROP_TARGETS.length; i += 1) {
     const t = DROP_TARGETS[i];
     if (rules.targetsDown[i]) {
       ctx.fillStyle = '#05080f';
       ctx.fillRect(t.x - t.half, t.y - 3, t.half * 2, 6);
     } else if (!flat) {
-      // an upright plate: its face toward the player, its top edge catching the light
       ctx.fillStyle = 'rgba(0,0,0,0.4)';
       ctx.fillRect(t.x - t.half + 3, t.y + 2, t.half * 2 - 2, 8);
       ctx.fillStyle = flashes[`target${i}`] ? '#ffffff' : COLORS.gold;
@@ -146,7 +145,6 @@ export function drawTable(ctx, game, flat = false) {
     }
   }
 
-  // the spinner: a plate that turns as it is passed
   const spin = (flashes.spinner ?? 0) * 30 + time * 0;
   ctx.save();
   ctx.strokeStyle = '#e9f1ff';
@@ -168,7 +166,6 @@ export function drawTable(ctx, game, flat = false) {
     for (const ball of balls) if (ball.live && !ball.ride) drawBall(ctx, ball);
   }
 
-  // ramp entrances: a plastic plate with chevrons pointing up the ramp
   for (const ramp of RAMPS) {
     const m = ramp.mouth;
     const lit = !!flashes[ramp.id] || (ramp.id === 'beacon' ? beaconHot : whaleHot);
@@ -189,7 +186,6 @@ export function drawTable(ctx, game, flat = false) {
     ctx.restore();
   }
 
-  // ramps go over the playfield, and the balls riding them over the ramps
   for (const ramp of RAMPS) {
     const riding = balls.some((b) => b.live && b.ride && b.ride.ramp === ramp);
     if (!flat) drawRamp(ctx, ramp, riding || !!flashes[ramp.id], ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora);
@@ -210,19 +206,16 @@ export function drawTable(ctx, game, flat = false) {
     ctx.fillText('RAMP', label.x, label.y + 10);
     ctx.restore();
   }
-  // the toys standing at the top of each ramp: the lighthouse and the whale
   if (!flat) drawLighthouse(ctx, LIGHTHOUSE.x, LIGHTHOUSE.y, 0.72);
   drawWhale(ctx, WHALE.x, WHALE.y, 0.62);
   if (!flat) for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, { ...ball, ...liftedOnRamp(ball) }, ball.ride.height);
 
-  // the playfield's edges fall into shadow under the cabinet walls
   const vignette = ctx.createRadialGradient(256, 560, 220, 256, 560, 720);
   vignette.addColorStop(0, 'rgba(0,0,15,0)');
   vignette.addColorStop(1, 'rgba(0,0,15,0.45)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, TABLE.width, TABLE.height);
 
-  // floating scores where they were won
   for (const p of rules.popups) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, 1 - p.age / 1.1);
@@ -273,7 +266,6 @@ function drawContactShadows(ctx, game) {
   };
   for (const b of BUMPERS) blob(b.x + 6, b.y + 10, b.r + 6, b.r + 2);
   blob(SCENERY.lighthouse.x + 8, SCENERY.lighthouse.y + 12, 22, 15);
-  // the apron's toys stand on the apron's top, which shows this part of the texture
   blob(SCENERY.boat.x + 6, SCENERY.boat.y + 6, 46, 11);
   for (const l of SCENERY.lamps) blob(l.x + 5, l.y + 5, 6, 4);
   for (const sling of [SLING_LEFT, SLING_RIGHT]) {
@@ -285,7 +277,6 @@ function drawContactShadows(ctx, game) {
     ctx.fillRect(x - 3, LANE_TOP + 4, 10, LANE_BOTTOM - LANE_TOP + 6);
   }
   for (const ball of game.balls) {
-    // a ball under the apron casts no shadow on top of it
     if (!ball.live || ball.y > SCENERY.apron.y0 - 4) continue;
     const lift = ball.ride ? ball.ride.height * RAMP_LIFT : 0;
     blob(ball.x + 4 + lift * 0.3, ball.y + 6 + lift * 0.4, ball.r * (1 + lift / 60), ball.r * 0.8 * (1 + lift / 60));

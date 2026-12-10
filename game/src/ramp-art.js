@@ -34,13 +34,11 @@ export function drawRamp(ctx, ramp, lit, accent) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  // the shadow it casts on the playfield, longer where it stands higher
   ctx.strokeStyle = 'rgba(0,0,10,0.32)';
   ctx.lineWidth = 24;
   ctx.beginPath();
   samples.forEach((p, n) => (n ? ctx.lineTo(p.x + 6 + p.h * 14, p.y + 8 + p.h * 10) : ctx.moveTo(p.x + 6, p.y + 8)));
   ctx.stroke();
-  // support posts from the playfield up to the track
   ctx.strokeStyle = 'rgba(200,215,235,0.75)';
   ctx.lineWidth = 2.5;
   for (let n = 6; n < samples.length; n += 9) {
@@ -53,9 +51,7 @@ export function drawRamp(ctx, ramp, lit, accent) {
     ctx.lineTo(p.lx + 10, p.ly);
     ctx.stroke();
   }
-  // the climb: clear plastic with a raised side wall and chrome edges
   const lifted = climb.map((p) => [p.lx, p.ly]);
-  // its two side walls, from the track down to the playfield, so the ramp stands up
   const foot = climb.map((p) => [p.x, p.y]);
   for (const offset of [-13, 13]) {
     const top = offsetPath(lifted, offset);
@@ -91,7 +87,6 @@ export function drawRamp(ctx, ramp, lit, accent) {
     path(ctx, offsetPath(lifted, offset));
     ctx.stroke();
   }
-  // the descent: a chrome wireform, two rails with ties
   const rail = wire.map((p) => [p.lx, p.ly]);
   for (const [offset, color, width] of [[-9, '#3a4458', 6.5], [9, '#3a4458', 6.5], [-9, lit ? accent : '#f4f8ff', 3.5], [9, lit ? accent : '#f4f8ff', 3.5]]) {
     ctx.strokeStyle = color;

@@ -68,7 +68,6 @@ function drawHarbourScene(ctx) {
   ctx.lineTo(162, 850);
   ctx.closePath();
   ctx.fill();
-  // the quay with three lamp posts
   ctx.fillStyle = '#0b1630';
   ctx.fillRect(282, 818, 66, 10);
   for (const lx of [292, 312, 332]) {
@@ -82,7 +81,6 @@ function drawHarbourScene(ctx) {
     ctx.arc(lx, 795, 12, 0, Math.PI * 2);
     ctx.fill();
   }
-  // a fishing boat with a lit wheelhouse
   ctx.fillStyle = '#0a1430';
   ctx.beginPath();
   ctx.moveTo(176, 818);
@@ -104,7 +102,6 @@ function drawHarbourScene(ctx) {
   ctx.fillStyle = '#ffd27a';
   ctx.fillRect(219, 805, 7, 6);
   ctx.fillRect(229, 805, 7, 6);
-  // reflections on the water
   ctx.strokeStyle = 'rgba(255,200,110,0.5)';
   ctx.lineWidth = 2;
   for (const [x, y, w] of [[222, 840, 14], [292, 836, 6], [312, 840, 8], [332, 836, 6], [204, 846, 30]]) {
@@ -133,7 +130,6 @@ function paintLabels(ctx) {
     ctx.restore();
   };
   label('TIDE LANES · SKILL SHOT', 258, 76, 15, '#9ff7dc');
-  label('GULL ORBIT', 41, 380, 14, '#ffe3a0', -Math.PI / 2);
   label('OUTLANE', 41, 870, 12, '#ff9aa5', -Math.PI / 2);
   label('OUTLANE', 472, 870, 12, '#ff9aa5', -Math.PI / 2);
   label('KICKBACK', 41, 952, 11, '#ffd7dc', -Math.PI / 2);
@@ -147,7 +143,6 @@ export function paintStaticArt() {
   const ctx = canvas.getContext('2d');
   ctx.scale(2, 2);
 
-  // cabinet wood around the playfield
   ctx.fillStyle = '#121a33';
   ctx.fillRect(0, 0, TABLE.width, TABLE.height);
 
@@ -164,7 +159,6 @@ export function paintStaticArt() {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, TABLE.width, TABLE.height);
 
-  // aurora ribbons across the top
   const ribbons = [
     { y: 60, amp: 26, color: 'rgba(60,242,184,0.42)', width: 50 },
     { y: 104, amp: 20, color: 'rgba(57,198,255,0.30)', width: 38 },
@@ -182,7 +176,6 @@ export function paintStaticArt() {
     }
     ctx.stroke();
   }
-  // stars, placed by a fixed sequence so the sky never changes
   let seed = 7;
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   for (let i = 0; i < 70; i += 1) {
@@ -195,7 +188,6 @@ export function paintStaticArt() {
   }
   ctx.globalAlpha = 1;
 
-  // the sea: rolling wave lines down the lower table
   for (let row = 0; row < 16; row += 1) {
     const y = 470 + row * 34;
     ctx.strokeStyle = `rgba(120,200,255,${0.05 + (row % 3) * 0.03})`;
@@ -212,16 +204,13 @@ export function paintStaticArt() {
   drawCompass(ctx, 256, 650, 90);
   drawHarbourScene(ctx);
 
-  // lane guide paint under the top lanes
   ctx.fillStyle = 'rgba(10,20,50,0.55)';
   ctx.fillRect(LANE_POSTS[0], LANE_TOP - 6, LANE_POSTS[4] - LANE_POSTS[0], LANE_BOTTOM - LANE_TOP + 22);
 
-  // the shooter lane floor
   ctx.fillStyle = '#0a1530';
   ctx.fillRect(494, 330, 46, 670);
   ctx.restore();
 
-  // apron: the panel the flippers sit above
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(22, 1000);
@@ -241,7 +230,6 @@ export function paintStaticArt() {
   ctx.fillStyle = apron;
   ctx.fill();
   ctx.restore();
-  // the drain: a red plaque under the gap between the flippers
   ctx.fillStyle = '#3a0c14';
   ctx.fillRect(206, 932, 100, 20);
   ctx.strokeStyle = COLORS.coral;
@@ -256,7 +244,6 @@ export function paintStaticArt() {
   ctx.fillText('BEACON  BAY', 256, 969);
   paintLabels(ctx);
 
-  // rails and guides
   const rails = [topArc(), OUTER_LEFT, ORBIT_GUIDE, SHOOTER_OUTER, SHOOTER_DIVIDER, SHOOTER_FLOOR, INLANE_LEFT, INLANE_RIGHT];
   for (const r of rails) {
     ctx.lineCap = 'round';
@@ -270,7 +257,6 @@ export function paintStaticArt() {
     path(ctx, r);
     ctx.stroke();
   }
-  // ramp mouths: the plastic entrance walls
   for (const ramp of RAMPS) {
     for (const [a, b] of ramp.walls) {
       ctx.strokeStyle = '#3c4a6e';

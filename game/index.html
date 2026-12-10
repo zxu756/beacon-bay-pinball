@@ -8,12 +8,13 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #050816; }
   body { display: flex; align-items: center; justify-content: center; }
   #cabinet { position: relative; }
-  #table3d { position: absolute; left: 0; top: 0; }
+  #table3d, #glow { position: absolute; left: 0; top: 0; }
+  #glow { mix-blend-mode: screen; opacity: 0.5; pointer-events: none; }
   #game { position: relative; display: block; touch-action: none; cursor: pointer; }
 </style>
 </head>
 <body>
-<div id="cabinet"><canvas id="table3d"></canvas><canvas id="game" aria-label="Beacon Bay pinball table: Z and / flip, hold Space to plunge, X C V nudge; or click left and right to flip"></canvas></div>
+<div id="cabinet"><canvas id="table3d"></canvas><canvas id="glow"></canvas><canvas id="game" aria-label="Beacon Bay pinball table: Z and / flip, hold Space to plunge, X C V nudge; or click left and right to flip"></canvas></div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
