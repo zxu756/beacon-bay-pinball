@@ -10,6 +10,7 @@ import {
 } from './table-layout.js';
 import { flipperLift, flipperTip } from './flippers.js';
 import { pointOnRamp } from './ramps.js';
+import { MISSIONS } from './missions.js';
 
 /**
  * Draw the whole playfield for this frame. `game` carries balls, flippers, rules (lights and flashes),
@@ -23,6 +24,7 @@ export function drawTable(ctx, game) {
   ctx.save();
   ctx.setTransform(TABLE_RESOLUTION, 0, 0, TABLE_RESOLUTION, 0, 0);
   ctx.drawImage(staticArt, 0, 0, TABLE.width, TABLE.height);
+  if (rules.aurora > 0) drawAuroraSky(ctx, time);
 
   // the lighthouse beam sweeps while the game runs
   ctx.save();
@@ -45,33 +47,42 @@ export function drawTable(ctx, game) {
   const beaconHot = rules.lockLit || (rules.multiball && rules.jackpotRamp === 'beacon');
   const whaleHot = rules.multiball && rules.jackpotRamp === 'whale';
   const comboHot = rules.comboTimer > 0;
-  arrowInsert(ctx, 98, 575, -0.32, rules.lockLit ? COLORS.gold : COLORS.aurora, beaconHot ? blink : comboHot || flashes.beacon > 0, rules.multiball && rules.jackpotRamp === 'beacon' ? (rules.superLit ? 'SUPER' : 'JACKPOT') : rules.lockLit ? 'LOCK' : 'BEACON');
-  arrowInsert(ctx, 46, 650, -0.5, COLORS.gold, rules.extraBallLit ? blink : comboHot || flashes.orbit > 0, rules.extraBallLit ? 'EXTRA' : 'ORBIT');
-  arrowInsert(ctx, 455, 575, 0.12, COLORS.auroraBlue, whaleHot ? blink : comboHot || flashes.whale > 0, whaleHot ? (rules.superLit ? 'SUPER' : 'JACKPOT') : 'WHALE');
+  const orbitReady = !rules.mission && !rules.multiball && rules.aurora === 0;
+  const auroraReady = orbitReady && rules.missionsDone.every(Boolean);
+  const orbitLabel = rules.extraBallLit ? 'EXTRA' : auroraReady ? 'AURORA' : orbitReady ? 'MISSION' : rules.mission?.id === 'song' ? 'SONG' : 'ORBIT';
+  arrowInsert(ctx, 100, 578, -0.32, rules.lockLit ? COLORS.gold : COLORS.aurora, beaconHot ? blink : comboHot || flashes.beacon > 0, rules.multiball && rules.jackpotRamp === 'beacon' ? (rules.superLit ? 'SUPER' : 'JACKPOT') : rules.lockLit ? 'LOCK' : 'BEACON');
+  arrowInsert(ctx, 50, 655, -0.5, COLORS.gold, rules.extraBallLit || auroraReady ? blink : orbitReady || comboHot || flashes.orbit > 0, orbitLabel);
+  arrowInsert(ctx, 452, 578, 0.12, COLORS.auroraBlue, whaleHot ? blink : comboHot || flashes.whale > 0, whaleHot ? (rules.superLit ? 'SUPER' : 'JACKPOT') : 'WHALE');
   // lanterns locked toward storm multiball
-  for (let i = 0; i < 2; i += 1) lamp(ctx, 150 + i * 26, 640, 9, COLORS.gold, rules.locked > i || (rules.multiball && blink), '');
-  ctx.fillStyle = 'rgba(255,214,120,0.75)';
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
+  for (let i = 0; i < 2; i += 1) lamp(ctx, 150 + i * 28, 640, 11, COLORS.gold, rules.locked > i || (rules.multiball && blink), String(i + 1));
+  ctx.fillStyle = 'rgba(255,214,120,0.9)';
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('LANTERNS', 163, 664);
+  ctx.fillText('LANTERNS', 164, 668);
   // bonus multiplier lights around the compass
   for (let i = 2; i <= 6; i += 1) {
     const a = Math.PI + ((i - 2) / 4) * Math.PI;
-    lamp(ctx, 256 + Math.cos(a) * 70, 650 + Math.sin(a) * 70, 11, COLORS.aurora, rules.bonusX >= i, `${i}X`);
+    lamp(ctx, 256 + Math.cos(a) * 72, 652 + Math.sin(a) * 72, 13, COLORS.aurora, rules.bonusX >= i, `${i}X`);
   }
-  lamp(ctx, 256, 650, 16, COLORS.violet, rules.multiball ? blink : !!flashes.storm, '⚡');
-  ctx.fillStyle = 'rgba(230,240,255,0.75)';
-  ctx.font = 'bold 10px "Trebuchet MS", sans-serif';
-  ctx.fillText('STORM', 256, 680);
+  lamp(ctx, 256, 652, 19, COLORS.violet, rules.multiball ? blink : !!flashes.storm, '⚡');
+  ctx.fillStyle = 'rgba(230,240,255,0.9)';
+  ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+  ctx.fillText('STORM', 256, 688);
+  // the four harbor missions, and AURORA once all four are done
+  MISSIONS.forEach((m, i) => {
+    const active = rules.mission && rules.mission.index === i;
+    lamp(ctx, 214 + i * 28, 538, 11, COLORS.violet, rules.missionsDone[i] || (active && blink), m.letter);
+  });
+  drawAuroraInsert(ctx, rules.aurora > 0 ? true : auroraReady ? blink : false, time);
   // lamp target letters
   for (let i = 0; i < DROP_TARGETS.length; i += 1) {
     const t = DROP_TARGETS[i];
-    lamp(ctx, t.x, t.y + 30, 9, COLORS.gold, rules.targetsDown[i] || (rules.lockLit && blink), t.letter);
+    lamp(ctx, t.x, t.y + 30, 11, COLORS.gold, rules.targetsDown[i] || (rules.lockLit && blink), t.letter);
   }
   // shoot again and ball save between the flippers
   lamp(ctx, 256, 872, 10, COLORS.coral, rules.ballSave > 0 ? blink || rules.ballSave > 3 : rules.extraBalls > 0, '');
   ctx.fillStyle = rules.ballSave > 0 || rules.extraBalls > 0 ? '#ffd7dc' : 'rgba(255,180,190,0.45)';
-  ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
   ctx.fillText(rules.ballSave > 0 ? 'BALL SAVE' : 'SHOOT AGAIN', 256, 852);
 
   // top lanes with their letters
@@ -167,24 +178,25 @@ export function drawTable(ctx, game) {
     drawRamp(ctx, ramp, riding || !!flashes[ramp.id], ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora);
     ctx.save();
     ctx.fillStyle = 'rgba(10,20,45,0.85)';
-    const label = pointOnRamp(ramp, 120);
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    const at = pointOnRamp(ramp, 62);
+    const label = { x: at.x, y: at.y - at.height * RAMP_LIFT };
+    ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(8,16,40,0.85)';
-    ctx.fillRect(label.x - 30, label.y - 16, 60, 32);
+    ctx.fillStyle = 'rgba(8,16,40,0.9)';
+    ctx.fillRect(label.x - 38, label.y - 20, 76, 40);
     ctx.strokeStyle = ramp.id === 'beacon' ? COLORS.gold : COLORS.aurora;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(label.x - 30, label.y - 16, 60, 32);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(label.x - 38, label.y - 20, 76, 40);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(ramp.id === 'beacon' ? 'BEACON' : 'WHALE', label.x, label.y - 6);
-    ctx.fillText('RAMP', label.x, label.y + 8);
+    ctx.fillText(ramp.id === 'beacon' ? 'BEACON' : 'WHALE', label.x, label.y - 8);
+    ctx.fillText('RAMP', label.x, label.y + 10);
     ctx.restore();
   }
   // the toys standing at the top of each ramp: the lighthouse and the whale
   drawLighthouse(ctx, LIGHTHOUSE.x, LIGHTHOUSE.y, 0.72);
   drawWhale(ctx, WHALE.x, WHALE.y, 0.62);
-  for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, ball, ball.ride.height);
+  for (const ball of balls) if (ball.live && ball.ride) drawBall(ctx, { ...ball, ...liftedOnRamp(ball) }, ball.ride.height);
 
   // floating scores where they were won
   for (const p of rules.popups) {
@@ -267,25 +279,96 @@ function lamp(ctx, x, y, r, color, lit, label) {
   ctx.restore();
 }
 
+/** The AURORA insert below the compass: dark until all four missions are done, then it glows. */
+function drawAuroraInsert(ctx, lit, time) {
+  ctx.save();
+  const x = 196;
+  const y = 752;
+  const w = 120;
+  const h = 30;
+  ctx.beginPath();
+  ctx.moveTo(x + 15, y);
+  ctx.lineTo(x + w - 15, y);
+  ctx.quadraticCurveTo(x + w, y + h / 2, x + w - 15, y + h);
+  ctx.lineTo(x + 15, y + h);
+  ctx.quadraticCurveTo(x, y + h / 2, x + 15, y);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  const k = lit ? 1 : 0.28;
+  g.addColorStop(0, shade('#3cf2b8', k));
+  g.addColorStop(0.5, shade('#39c6ff', k));
+  g.addColorStop(1, shade('#9a6bff', k));
+  if (lit) {
+    ctx.shadowColor = '#3cf2b8';
+    ctx.shadowBlur = 22;
+  }
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  ctx.stroke();
+  ctx.fillStyle = lit ? '#06122a' : 'rgba(220,240,255,0.55)';
+  ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AURORA', x + w / 2, y + h / 2 + 1);
+  ctx.restore();
+}
+
+/** While AURORA runs, bright ribbons of light sweep down the whole playfield. */
+function drawAuroraSky(ctx, time) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const ribbons = [['rgba(60,242,184,0.16)', 0], ['rgba(57,198,255,0.13)', 2], ['rgba(154,107,255,0.13)', 4]];
+  for (const [color, phase] of ribbons) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 70;
+    ctx.beginPath();
+    for (let y = 0; y <= TABLE.height; y += 20) {
+      const x = 256 + Math.sin(y / 120 + time * 1.3 + phase) * 170;
+      if (y === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** An arrow-shaped insert pointing at a shot, lit to say the shot is worth taking now. */
 function arrowInsert(ctx, x, y, angle, color, lit, label) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  // two chevrons trailing behind the arrow, the way a shot lane is lit on a real playfield
+  for (let k = 2; k >= 1; k -= 1) {
+    ctx.beginPath();
+    ctx.moveTo(-14, 38 + k * 16);
+    ctx.lineTo(0, 26 + k * 16);
+    ctx.lineTo(14, 38 + k * 16);
+    ctx.lineTo(14, 44 + k * 16);
+    ctx.lineTo(0, 32 + k * 16);
+    ctx.lineTo(-14, 44 + k * 16);
+    ctx.closePath();
+    ctx.fillStyle = lit ? color : shade(color, 0.3);
+    ctx.globalAlpha = lit ? 1 - k * 0.22 : 1;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   if (lit) {
     ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 20;
   }
   ctx.beginPath();
-  ctx.moveTo(0, -22);
-  ctx.lineTo(15, 4);
-  ctx.lineTo(6, 2);
-  ctx.lineTo(6, 20);
-  ctx.lineTo(-6, 20);
-  ctx.lineTo(-6, 2);
-  ctx.lineTo(-15, 4);
+  ctx.moveTo(0, -28);
+  ctx.lineTo(19, 5);
+  ctx.lineTo(8, 3);
+  ctx.lineTo(8, 26);
+  ctx.lineTo(-8, 26);
+  ctx.lineTo(-8, 3);
+  ctx.lineTo(-19, 5);
   ctx.closePath();
-  ctx.fillStyle = lit ? color : shade(color, 0.28);
+  ctx.fillStyle = lit ? color : shade(color, 0.3);
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.lineWidth = 1.5;
@@ -294,10 +377,13 @@ function arrowInsert(ctx, x, y, angle, color, lit, label) {
   ctx.restore();
   if (label) {
     ctx.save();
-    ctx.fillStyle = lit ? '#ffffff' : 'rgba(220,235,255,0.5)';
-    ctx.font = 'bold 11px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.font = 'bold 13px "Trebuchet MS", "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label, x, y + 36);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(5,10,30,0.85)';
+    ctx.strokeText(label, x, y - 36);
+    ctx.fillStyle = lit ? '#ffffff' : 'rgba(220,235,255,0.62)';
+    ctx.fillText(label, x, y - 36);
     ctx.restore();
   }
 }
@@ -423,17 +509,18 @@ function paintLabels(ctx) {
     ctx.fillText(words, 0, 0);
     ctx.restore();
   };
-  label('TIDE LANES · SKILL SHOT', 258, 78, 12, '#9ff7dc');
-  label('BUOY BUMPERS', 258, 362, 12, '#ffd0d6');
-  label('LAMP TARGETS', 258, 494, 11, '#ffe3a0');
-  label('GULL ORBIT', 41, 380, 11, '#ffe3a0', -Math.PI / 2);
-  label('SPINNER', 41, 476, 9, '#dbe9ff');
-  label('OUTLANE', 41, 870, 9, '#ff9aa5', -Math.PI / 2);
-  label('OUTLANE', 472, 870, 9, '#ff9aa5', -Math.PI / 2);
-  label('INLANE', 80, 812, 8, '#bfe9ff', -Math.PI / 2);
-  label('INLANE', 432, 812, 8, '#bfe9ff', -Math.PI / 2);
-  label('PLUNGE', 516, 900, 9, '#dbe9ff', -Math.PI / 2);
-  label('KICKBACK', 41, 952, 9, '#ffd7dc', -Math.PI / 2);
+  label('TIDE LANES · SKILL SHOT', 258, 76, 15, '#9ff7dc');
+  label('BUOY BUMPERS', 258, 368, 16, '#ffd0d6');
+  label('LAMP TARGETS', 258, 494, 14, '#ffe3a0');
+  label('GULL ORBIT', 41, 380, 14, '#ffe3a0', -Math.PI / 2);
+  label('SPINNER', 41, 476, 11, '#dbe9ff');
+  label('OUTLANE', 41, 870, 12, '#ff9aa5', -Math.PI / 2);
+  label('OUTLANE', 472, 870, 12, '#ff9aa5', -Math.PI / 2);
+  label('INLANE', 80, 812, 10, '#bfe9ff', -Math.PI / 2);
+  label('INLANE', 432, 812, 10, '#bfe9ff', -Math.PI / 2);
+  label('PLUNGE', 516, 900, 12, '#dbe9ff', -Math.PI / 2);
+  label('KICKBACK', 41, 952, 11, '#ffd7dc', -Math.PI / 2);
+  label('HARBOR MISSIONS', 258, 516, 12, '#e2d4ff');
 }
 
 /** Everything that never changes, painted once at table resolution. */
@@ -746,35 +833,102 @@ function drawBall(ctx, ball, height = 0) {
   ctx.restore();
 }
 
-/** A ramp: clear blue plastic track with chrome edges, bright while a ball is riding or a shot was just made. */
+/** How high a ramp lifts off the playfield at its crest, in table units, as the tilted view sees it. */
+const RAMP_LIFT = 30;
+const rampSampleCache = new Map();
+
+/** Points along a ramp every 8 units: its footprint, its height (0 to 1) and how far along it is. */
+function rampSamples(ramp) {
+  if (rampSampleCache.has(ramp)) return rampSampleCache.get(ramp);
+  const total = pointOnRamp(ramp, 0).total;
+  const samples = [];
+  for (let s = 0; s <= total; s += 8) {
+    const p = pointOnRamp(ramp, s);
+    samples.push({ x: p.x, y: p.y, h: p.height, along: s / total, lx: p.x, ly: p.y - p.height * RAMP_LIFT });
+  }
+  rampSampleCache.set(ramp, samples);
+  return samples;
+}
+
+/** Where a ball riding a ramp is drawn: lifted with the ramp's surface. */
+export function liftedOnRamp(ball) {
+  return { x: ball.x, y: ball.y - ball.ride.height * RAMP_LIFT };
+}
+
+/**
+ * A ramp standing off the playfield: its shadow on the playfield, support posts, the clear plastic
+ * climb with chrome edges up to the crest, then the descent as a chrome wireform to the inlane.
+ * Bright while a ball rides it or a shot was just made.
+ */
 function drawRamp(ctx, ramp, lit, accent) {
+  const samples = rampSamples(ramp);
+  const crest = samples.findIndex((p) => p.along > 0.45);
+  const climb = samples.slice(0, crest + 1);
+  const wire = samples.slice(crest);
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-  ctx.lineWidth = 28;
-  ctx.translate(6, 8);
-  path(ctx, ramp.path);
+  // the shadow it casts on the playfield, longer where it stands higher
+  ctx.strokeStyle = 'rgba(0,0,10,0.32)';
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  samples.forEach((p, n) => (n ? ctx.lineTo(p.x + 5 + p.h * 8, p.y + 6 + p.h * 6) : ctx.moveTo(p.x + 5, p.y + 6)));
   ctx.stroke();
-  ctx.translate(-6, -8);
+  // support posts from the playfield up to the track
+  ctx.strokeStyle = 'rgba(200,215,235,0.75)';
+  ctx.lineWidth = 2.5;
+  for (let n = 6; n < samples.length; n += 9) {
+    const p = samples[n];
+    if (p.h < 0.25) continue;
+    ctx.beginPath();
+    ctx.moveTo(p.x - 10, p.y);
+    ctx.lineTo(p.lx - 10, p.ly);
+    ctx.moveTo(p.x + 10, p.y);
+    ctx.lineTo(p.lx + 10, p.ly);
+    ctx.stroke();
+  }
+  // the climb: clear plastic with a raised side wall and chrome edges
+  const lifted = climb.map((p) => [p.lx, p.ly]);
+  ctx.strokeStyle = lit ? 'rgba(40,120,110,0.55)' : 'rgba(30,70,120,0.55)';
+  ctx.lineWidth = 28;
+  path(ctx, lifted.map(([x, y]) => [x, y + 5]));
+  ctx.stroke();
   if (lit) {
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 18;
   }
-  ctx.strokeStyle = lit ? 'rgba(150,255,225,0.34)' : 'rgba(110,210,255,0.16)';
+  ctx.strokeStyle = lit ? 'rgba(150,255,225,0.42)' : 'rgba(130,215,255,0.26)';
   ctx.lineWidth = 26;
-  path(ctx, ramp.path);
+  path(ctx, lifted);
   ctx.stroke();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = lit ? accent : 'rgba(190,240,255,0.85)';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 4;
+  path(ctx, offsetPath(lifted, -4));
+  ctx.stroke();
+  ctx.strokeStyle = lit ? accent : 'rgba(215,240,255,0.95)';
+  ctx.lineWidth = 3.5;
   for (const offset of [-12, 12]) {
-    ctx.save();
-    ctx.setLineDash([]);
-    const pts = offsetPath(ramp.path, offset);
-    path(ctx, pts);
+    path(ctx, offsetPath(lifted, offset));
     ctx.stroke();
-    ctx.restore();
+  }
+  // the descent: a chrome wireform, two rails with ties
+  const rail = wire.map((p) => [p.lx, p.ly]);
+  for (const [offset, color, width] of [[-8, '#5d6a80', 4.5], [8, '#5d6a80', 4.5], [-8, lit ? accent : '#e8f0fb', 2.5], [8, lit ? accent : '#e8f0fb', 2.5]]) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    path(ctx, offsetPath(rail, offset));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(220,232,248,0.8)';
+  ctx.lineWidth = 1.5;
+  const left = offsetPath(rail, -8);
+  const right = offsetPath(rail, 8);
+  for (let n = 1; n < rail.length; n += 3) {
+    ctx.beginPath();
+    ctx.moveTo(left[n][0], left[n][1]);
+    ctx.lineTo(right[n][0], right[n][1]);
+    ctx.stroke();
   }
   ctx.restore();
 }

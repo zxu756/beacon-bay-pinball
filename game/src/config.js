@@ -10,10 +10,10 @@ export const TABLE = { width: 560, height: 980 };
 
 /**
  * How the camera shows the table (camera.js): screen rows it spans, its centre line, how much
- * farther the top is than the flippers (0.42: the top lanes look about 70% as large), the extra
+ * farther the top is than the flippers (0.36: the top lanes look about 74% as large), the extra
  * width of a table seen at a tilt, the offscreen canvas resolution and the band height it draws in.
  */
-export const TILT = { top: 10, screenHeight: 780, centerX: 474, depth: 0.42, stretch: 1.3, resolution: 1.5, band: 2 };
+export const TILT = { top: 10, screenHeight: 780, centerX: 478, depth: 0.36, stretch: 1.55, resolution: 1.6, band: 2 };
 
 export const PHYSICS = {
   /** One physics sub-step: small enough that the fastest ball moves less than half its radius. */
@@ -99,4 +99,4 @@ export const RULES = {
   bonus: { ramp: 7500, orbit: 5000, lane: 1000, target: 2500, bumper: 100 },
 };
 
-export const BEST_KEY = 'beacon-bay.highscores.v1';
+export const BEST_KEY = 'beacon-bay.highscores.v2';

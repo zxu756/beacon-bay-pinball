@@ -6,10 +6,12 @@
 //  - Ramps and the orbit made within 4 seconds of each other chain a COMBO that multiplies their score.
 //  - The skill shot: a plunge that drops through the flashing top lane scores 100,000.
 //  - Eight ramps light EXTRA BALL at the orbit. Bonus counts up at the end of every ball.
+//  - The Gull orbit starts the Harbor Missions (missions.js); all four light AURORA, the wizard mode.
 //  - KICKBACK starts lit and kicks a ball back out of the left outlane once; 15 spinner spins relight it.
 //  - Nudging (X, C, V) moves the ball but swings the tilt bob: three warnings and the ball TILTs.
 import { RULES } from './config.js';
 import { DROP_TARGETS, RAMPS, TOP_LANES } from './table-layout.js';
+import { missionShot, startMissionAtOrbit, tickMission } from './missions.js';
 
 export function createRules() {
   return {
@@ -35,6 +37,10 @@ export function createRules() {
     comboTimer: 0,
     extraBallLit: false,
     extraBallGiven: false,
+    mission: null,
+    missionsDone: [false, false, false, false],
+    aurora: 0,
+    auroraShots: 0,
     kickbackLit: true,
     spins: 0,
     tiltBob: 0,
@@ -63,6 +69,7 @@ export function scoreEvent(rules, type, detail) {
       award(rules, rules.multiball ? P.bumperMultiball : P.bumper, ball.x, ball.y - 18);
       if (rules.multiball) rules.jackpot += P.jackpotGrow / 5;
       flash(rules, `bumper${detail.index}`, 0.3);
+      missionShot(rules, 'bumper', detail.index, FX);
       return 0;
     }
     case 'sling':
@@ -145,6 +152,9 @@ function flash(rules, key, seconds = 0.35) {
   rules.flashes[key] = seconds;
 }
 
+/** The helpers missions.js scores and announces with. */
+const FX = { award, callout, flash };
+
 /** A ramp or the orbit made: chain the combo and return its multiplier. */
 function chainCombo(rules) {
   rules.combo = rules.comboTimer > 0 ? Math.min(RULES.maxCombo, rules.combo + 1) : 1;
@@ -217,6 +227,7 @@ function makeRamp(rules, ramp, x, y) {
   const combo = chainCombo(rules);
   let added = 0;
   flash(rules, ramp.id, 0.9);
+  missionShot(rules, 'ramp', ramp.id, FX, x, y - 26);
   if (rules.multiball) {
     const value = rules.jackpot;
     if (ramp.id === rules.jackpotRamp) {
@@ -277,10 +288,12 @@ function makeOrbit(rules, x, y) {
   } else if (combo > 1) {
     callout(rules, `${combo}X COMBO`, 'GULL ORBIT', 1.6, 'sea');
   }
+  if (!startMissionAtOrbit(rules, FX)) missionShot(rules, 'orbit', 'orbit', FX, x, y + 26);
 }
 
 /** Timers that run down every frame: combo window, ball save, flashes, popups and callouts. */
 export function tickRules(rules, dt) {
+  tickMission(rules, dt, FX);
   rules.tiltBob = Math.max(0, rules.tiltBob - dt * RULES.tiltSettle);
   rules.comboTimer = Math.max(0, rules.comboTimer - dt);
   if (rules.comboTimer === 0) rules.combo = 0;
@@ -336,6 +349,8 @@ export function nudgeTiltBob(rules) {
   if (rules.tiltWarnings >= 3) {
     rules.tilted = true;
     rules.multiball = false;
+    rules.mission = null;
+    rules.aurora = 0;
     callout(rules, 'TILT', 'BALL LOST, NO BONUS', 3, 'storm');
     return true;
   }
@@ -345,6 +360,8 @@ export function nudgeTiltBob(rules) {
 
 /** Reset what a new ball starts with; the score, locks and extra balls carry over. */
 export function startBallRules(rules) {
+  rules.mission = null;
+  rules.aurora = 0;
   rules.tiltBob = 0;
   rules.tiltWarnings = 0;
   rules.tilted = false;

@@ -88,9 +88,9 @@ export const RAMPS = [
 ];
 
 export const BUMPERS = [
-  { x: 205, y: 232, r: 27 },
-  { x: 311, y: 232, r: 27 },
-  { x: 258, y: 312, r: 27 },
+  { x: 204, y: 234, r: 30 },
+  { x: 312, y: 234, r: 30 },
+  { x: 258, y: 316, r: 30 },
 ];
 
 /** L-A-M-P: four drop targets across the centre, below the buoy bumpers. */

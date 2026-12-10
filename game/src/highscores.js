@@ -27,9 +27,9 @@ export function recordHighScore(table, score) {
 }
 
 const CREW = [
-  { name: 'KEEPER', score: 3000000 },
-  { name: 'GULL', score: 2000000 },
-  { name: 'SKIPPER', score: 1250000 },
-  { name: 'DECKHAND', score: 750000 },
-  { name: 'HERRING', score: 300000 },
+  { name: 'KEEPER', score: 3184250 },
+  { name: 'GULL', score: 2046700 },
+  { name: 'SKIPPER', score: 1318900 },
+  { name: 'DECKHAND', score: 772450 },
+  { name: 'HERRING', score: 309600 },
 ];

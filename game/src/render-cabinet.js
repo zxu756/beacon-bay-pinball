@@ -1,56 +1,167 @@
-// Paints the cabinet around the tilted playfield: the side rails along the table, the poster panel
-// on the left (aurora, lighthouse, title), and on the right the score display with its call-outs,
+// Paints the cabinet around the tilted playfield: the side art and wooden rails beside the table,
+// and on the right the score display with its call-outs,
 // the ball / bonus / combo / jackpot / tilt readouts, the Harbor Log (every mission with its lights),
 // the score to beat and the controls. It also lays the attract, pause, bonus-count and game-over
 // cards over the table.
 import { RULES, TABLE, VIEW } from './config.js';
 import { COLORS, lamp } from './render-table.js';
 import { project, tableCorners } from './camera.js';
+import { MISSIONS, missionStatus } from './missions.js';
 
 /** Everything of the cabinet drawn over and around the playfield for this frame. */
 export function drawCabinet(ctx, game) {
-  drawPoster(ctx, game);
   drawScorePanel(ctx, game);
   drawOverlay(ctx, game);
 }
 
-/** The cabinet behind everything: the floor, the side rails that frame the tilted table, the lockdown bar. */
-export function drawCabinetBackground(ctx) {
+/**
+ * The cabinet behind everything: the floor, the side art painted beside the tilted table (aurora
+ * and lighthouse on the left, moon and whale on the right) and the wooden side rails framing it.
+ */
+export function drawCabinetBackground(ctx, game) {
   const g = ctx.createLinearGradient(0, 0, 0, VIEW.height);
   g.addColorStop(0, '#04060f');
   g.addColorStop(1, '#0b1124');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const c = tableCorners();
+  const t = game ? game.time : 0;
+  // the side art, clipped to the wedges between the table and the frame
+  const wedges = [
+    [[0, 0], [c.topLeft.x - 18, 0], [c.bottomLeft.x - 34, VIEW.height], [0, VIEW.height]],
+    [[c.topRight.x + 18, 0], [PANEL.x - 8, 0], [PANEL.x - 8, VIEW.height], [c.bottomRight.x + 34, VIEW.height]],
+  ];
+  wedges.forEach((wedge, side) => {
+    ctx.save();
+    ctx.beginPath();
+    wedge.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.clip();
+    const x0 = Math.min(...wedge.map((p) => p[0]));
+    const x1 = Math.max(...wedge.map((p) => p[0]));
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW.height);
+    sky.addColorStop(0, '#0a1140');
+    sky.addColorStop(0.55, '#173c78');
+    sky.addColorStop(1, '#0b2246');
+    ctx.fillStyle = sky;
+    ctx.fillRect(x0, 0, x1 - x0, VIEW.height);
+    const bands = [['rgba(60,242,184,0.55)', 0, 34], ['rgba(57,198,255,0.45)', 60, 26], ['rgba(154,107,255,0.42)', 120, 30]];
+    for (const [color, offset, width] of bands) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let y = -20; y <= 520; y += 10) {
+        const x = (x0 + x1) / 2 + Math.sin(y / 55 + t * 0.4 + offset) * (x1 - x0) * 0.32;
+        if (y === -20) ctx.moveTo(x, y + offset);
+        else ctx.lineTo(x, y + offset);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 26; i += 1) ctx.fillRect(x0 + ((i * 53 + side * 17) % Math.max(1, x1 - x0)), (i * 97) % 520, 1.6, 1.6);
+    if (side === 0) drawSideLighthouse(ctx, x0 + (x1 - x0) * 0.42, 560, t);
+    else drawSideMoon(ctx, x0 + (x1 - x0) * 0.5, 150);
+    ctx.fillStyle = '#081a36';
+    ctx.beginPath();
+    ctx.moveTo(x0, 640);
+    ctx.quadraticCurveTo((x0 + x1) / 2, 600, x1, 650);
+    ctx.lineTo(x1, VIEW.height);
+    ctx.lineTo(x0, VIEW.height);
+    ctx.fill();
+    ctx.restore();
+  });
   // side rails: walnut-dark wood with a chrome cap, wider nearer the player
   for (const side of [-1, 1]) {
     const top = side < 0 ? c.topLeft : c.topRight;
     const bottom = side < 0 ? c.bottomLeft : c.bottomRight;
-    const wTop = 16;
-    const wBottom = 30;
     ctx.beginPath();
     ctx.moveTo(top.x, top.y);
-    ctx.lineTo(top.x + side * wTop, top.y);
-    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
+    ctx.lineTo(top.x + side * 18, top.y);
+    ctx.lineTo(bottom.x + side * 34, bottom.y + 10);
     ctx.lineTo(bottom.x, bottom.y + 10);
     ctx.closePath();
-    const wood = ctx.createLinearGradient(bottom.x, 0, bottom.x + side * wBottom, 0);
+    const wood = ctx.createLinearGradient(bottom.x, 0, bottom.x + side * 34, 0);
     wood.addColorStop(0, '#2a1a12');
-    wood.addColorStop(1, '#5a3a24');
+    wood.addColorStop(1, '#6a4428');
     ctx.fillStyle = wood;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(220,230,245,0.75)';
+    ctx.strokeStyle = 'rgba(225,232,245,0.8)';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(top.x + side * wTop, top.y);
-    ctx.lineTo(bottom.x + side * wBottom, bottom.y + 10);
+    ctx.moveTo(top.x + side * 18, top.y);
+    ctx.lineTo(bottom.x + side * 34, bottom.y + 10);
     ctx.stroke();
   }
 }
 
+/** The lighthouse painted on the left side art, its beam sweeping over the aurora. */
+function drawSideLighthouse(ctx, x, y, t) {
+  ctx.save();
+  ctx.translate(x, y - 150);
+  ctx.rotate(Math.sin(t * 0.8) * 0.45 - Math.PI / 2 - 0.25);
+  const beam = ctx.createLinearGradient(0, 0, 420, 0);
+  beam.addColorStop(0, 'rgba(255,232,150,0.6)');
+  beam.addColorStop(1, 'rgba(255,232,150,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(420, -60);
+  ctx.lineTo(420, 60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#0d1a36';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 40, 70, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f2efe6';
+  ctx.beginPath();
+  ctx.moveTo(x - 20, y + 30);
+  ctx.lineTo(x - 12, y - 130);
+  ctx.lineTo(x + 12, y - 130);
+  ctx.lineTo(x + 20, y + 30);
+  ctx.fill();
+  ctx.fillStyle = '#d9414e';
+  for (let b = 0; b < 4; b += 1) ctx.fillRect(x - 18 + b * 1.6, y - 108 + b * 36, 36 - b * 3.2, 16);
+  ctx.fillStyle = '#2a2f45';
+  ctx.fillRect(x - 18, y - 136, 36, 7);
+  ctx.fillStyle = '#ffd86a';
+  ctx.fillRect(x - 11, y - 158, 22, 22);
+  ctx.fillStyle = '#20263d';
+  ctx.beginPath();
+  ctx.moveTo(x - 15, y - 158);
+  ctx.lineTo(x, y - 176);
+  ctx.lineTo(x + 15, y - 158);
+  ctx.fill();
+}
+
+/** The moon over the right side art, with the whale's tail below it. */
+function drawSideMoon(ctx, x, y) {
+  const halo = ctx.createRadialGradient(x, y, 10, x, y, 90);
+  halo.addColorStop(0, 'rgba(255,244,210,0.5)');
+  halo.addColorStop(1, 'rgba(255,244,210,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(x, y, 90, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff4d6';
+  ctx.beginPath();
+  ctx.arc(x, y, 30, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#16365e';
+  ctx.beginPath();
+  ctx.moveTo(x - 10, 560);
+  ctx.quadraticCurveTo(x - 4, 520, x - 34, 500);
+  ctx.quadraticCurveTo(x, 505, x + 2, 530);
+  ctx.quadraticCurveTo(x + 4, 505, x + 38, 498);
+  ctx.quadraticCurveTo(x + 8, 520, x + 12, 560);
+  ctx.closePath();
+  ctx.fill();
+}
+
 const FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
-const PANEL = { x: 884, y: 10, w: 386, h: 780 };
+const PANEL = { x: 944, y: 10, w: 326, h: 780 };
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -105,195 +216,110 @@ function scoreDisplay(ctx, x, y, w, h, lines) {
   ctx.restore();
 }
 
-/** The poster beside the table: aurora sky, the lighthouse and its beam, the title down the side. */
-function drawPoster(ctx, game) {
-  const c = tableCorners();
-  const right = c.bottomLeft.x - 40;
-  const x = 10;
-  const y = 10;
-  const w = right - x;
-  const h = 780;
-  ctx.save();
-  roundRect(ctx, x, y, w, h, 12);
-  ctx.clip();
-  const sky = ctx.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, '#070b2e');
-  sky.addColorStop(0.5, '#123063');
-  sky.addColorStop(1, '#0a2448');
-  ctx.fillStyle = sky;
-  ctx.fillRect(x, y, w, h);
-  const t = game.time;
-  const bands = [['rgba(60,242,184,0.5)', 120, 26], ['rgba(57,198,255,0.4)', 170, 22], ['rgba(154,107,255,0.38)', 220, 24]];
-  for (const [color, by, width] of bands) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    for (let py = y; py <= y + 420; py += 8) {
-      const px = x + w / 2 + Math.sin(py / 40 + t * 0.5 + by) * (w * 0.35);
-      if (py === y) ctx.moveTo(px, py + by - 120);
-      else ctx.lineTo(px, py + by - 120);
-    }
-    ctx.stroke();
-  }
-  // the lighthouse at the foot of the poster
-  const lx = x + w / 2;
-  const ly = y + 640;
-  ctx.save();
-  ctx.translate(lx, ly - 70);
-  ctx.rotate(Math.sin(t * 0.8) * 0.5 - Math.PI / 2 - 0.3);
-  const beam = ctx.createLinearGradient(0, 0, 320, 0);
-  beam.addColorStop(0, 'rgba(255,232,150,0.6)');
-  beam.addColorStop(1, 'rgba(255,232,150,0)');
-  ctx.fillStyle = beam;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(320, -46);
-  ctx.lineTo(320, 46);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = '#0b1832';
-  ctx.beginPath();
-  ctx.moveTo(x, ly + 40);
-  ctx.quadraticCurveTo(lx, ly - 10, x + w, ly + 30);
-  ctx.lineTo(x + w, y + h);
-  ctx.lineTo(x, y + h);
-  ctx.fill();
-  ctx.fillStyle = '#f2efe6';
-  ctx.beginPath();
-  ctx.moveTo(lx - 14, ly + 20);
-  ctx.lineTo(lx - 9, ly - 60);
-  ctx.lineTo(lx + 9, ly - 60);
-  ctx.lineTo(lx + 14, ly + 20);
-  ctx.fill();
-  ctx.fillStyle = '#d9414e';
-  for (let b = 0; b < 3; b += 1) ctx.fillRect(lx - 12 + b, ly - 46 + b * 24, 24 - b * 2, 10);
-  ctx.fillStyle = '#ffd86a';
-  ctx.fillRect(lx - 8, ly - 76, 16, 14);
-  ctx.fillStyle = '#20263d';
-  ctx.beginPath();
-  ctx.moveTo(lx - 11, ly - 76);
-  ctx.lineTo(lx, ly - 88);
-  ctx.lineTo(lx + 11, ly - 76);
-  ctx.fill();
-  // the title down the poster
-  ctx.save();
-  ctx.translate(x + w / 2 + 14, y + 400);
-  ctx.rotate(-Math.PI / 2);
-  ctx.shadowColor = 'rgba(255,170,60,0.9)';
-  ctx.shadowBlur = 16;
-  const title = ctx.createLinearGradient(0, -40, 0, 10);
-  title.addColorStop(0, '#fff3c0');
-  title.addColorStop(1, '#ffa531');
-  ctx.fillStyle = title;
-  ctx.font = `900 46px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.fillText('BEACON BAY', 0, 0);
-  ctx.restore();
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(160,190,240,0.35)';
-  ctx.lineWidth = 2;
-  roundRect(ctx, x, y, w, h, 12);
-  ctx.stroke();
-}
-
 /** One row of the Harbor Log: a mission name, its lights and what it leads to. */
 function missionRow(ctx, x, y, title, letters, litFlags, color, note) {
-  text(ctx, title, x, y, 13, COLORS.ink);
-  for (let i = 0; i < letters.length; i += 1) lamp(ctx, x + 11 + i * 26, y + 18, 10, color, litFlags[i], letters[i]);
-  text(ctx, note, x + 11 + letters.length * 26 + 4, y + 23, 12, 'rgba(200,220,255,0.75)', 'left', 'normal');
+  text(ctx, title, x, y, 12, COLORS.ink);
+  for (let i = 0; i < letters.length; i += 1) lamp(ctx, x + 10 + i * 24, y + 16, 9, color, litFlags[i], letters[i]);
+  text(ctx, note, x + 10 + letters.length * 24 + 2, y + 21, 11, 'rgba(200,220,255,0.75)', 'left', 'normal');
 }
 
-/** The right-hand panel: title, score display, readouts, missions, score to beat, controls. */
+/** The right-hand panel: title, score display, readouts, the Harbor Log, score to beat, controls. */
 function drawScorePanel(ctx, game) {
   const { x, y, w, h } = PANEL;
   const r = game.rules;
+  const blink = Math.floor(game.time * 4) % 2 === 0;
   panel(ctx, x, y, w, h);
-  // title
   ctx.save();
   ctx.shadowColor = 'rgba(255,170,60,0.85)';
   ctx.shadowBlur = 12;
-  text(ctx, 'BEACON BAY', x + 20, y + 44, 34, COLORS.gold, 'left', '900');
+  text(ctx, 'BEACON BAY', x + 18, y + 40, 31, COLORS.gold, 'left', '900');
   ctx.restore();
-  text(ctx, 'NIGHT HARBOUR PINBALL', x + 22, y + 64, 12, 'rgba(210,225,255,0.75)');
+  text(ctx, 'NIGHT HARBOUR PINBALL', x + 20, y + 58, 11, 'rgba(210,225,255,0.75)');
 
-  // the score display, which shows the call-outs as they happen
+  // the score display: the score, labelled, or a call-out as it happens
   const callout = r.callouts[0];
+  const status = missionStatus(r);
   const lines = [];
   if (game.mode === 'attract') {
-    lines.push({ text: 'PRESS SPACE', y: 52, size: 38 }, { text: 'OR CLICK TO PLAY', y: 90, size: 22 });
+    lines.push({ text: 'PRESS SPACE', y: 52, size: 34 }, { text: 'OR CLICK TO PLAY', y: 88, size: 20 });
   } else if (callout && game.mode === 'play') {
-    lines.push({ text: callout.title, y: 50, size: callout.title.length > 13 ? 32 : 40, color: '#ffd47a' }, { text: callout.detail, y: 84, size: callout.detail.length > 24 ? 15 : 20 }, { text: fmt(r.score), y: 108, size: 16, color: '#ff9e3d' });
+    lines.push({ text: callout.title, y: 48, size: callout.title.length > 12 ? 28 : 36, color: '#ffd47a' }, { text: callout.detail, y: 80, size: callout.detail.length > 22 ? 13 : 17 }, { text: `SCORE ${fmt(r.score)}`, y: 106, size: 15, color: '#ff9e3d' });
   } else {
-    lines.push({ text: fmt(r.score), y: 70, size: r.score >= 10000000 ? 50 : 56 }, { text: `BALL ${Math.min(r.ball, RULES.ballsPerGame)} OF ${RULES.ballsPerGame}${r.extraBalls ? '  +EXTRA' : ''}`, y: 102, size: 17, color: '#ff9e3d' });
+    lines.push({ text: 'SCORE', y: 22, size: 12, color: '#ff9e3d' }, { text: fmt(r.score), y: 70, size: r.score >= 10000000 ? 44 : 50 });
+    const under = status ? `${status.title} · ${status.detail}` : `BALL ${Math.min(r.ball, RULES.ballsPerGame)} OF ${RULES.ballsPerGame}${r.extraBalls ? '  +EXTRA' : ''}`;
+    lines.push({ text: under.toUpperCase(), y: 102, size: under.length > 26 ? 13 : 16, color: '#ff9e3d' });
   }
-  scoreDisplay(ctx, x + 14, y + 78, w - 28, 118, lines);
+  scoreDisplay(ctx, x + 12, y + 70, w - 24, 116, lines);
 
   // readouts
-  const row = y + 222;
+  const row = y + 208;
   const cells = [
     ['BONUS', `${r.bonusX}X`, COLORS.aurora],
     ['COMBO', r.combo > 1 ? `${r.combo}X` : '—', r.combo > 1 ? COLORS.gold : 'rgba(200,220,255,0.4)'],
     ['JACKPOT', fmt(r.jackpot), r.multiball ? COLORS.aurora : 'rgba(200,220,255,0.55)'],
   ];
-  cells.forEach(([label, value, color], i) => {
-    const cx = x + 22 + i * 112;
-    text(ctx, label, cx, row, 12, 'rgba(200,220,255,0.7)');
-    text(ctx, value, cx, row + 26, i === 2 ? 20 : 24, color);
+  cells.forEach(([label, value, color], k) => {
+    const cx = x + 18 + k * 92;
+    text(ctx, label, cx, row, 11, 'rgba(200,220,255,0.7)');
+    text(ctx, value, cx, row + 24, k === 2 ? 18 : 22, color);
   });
   const saving = r.ballSave > 0 && game.mode === 'play';
-  lamp(ctx, x + 30, row + 50, 8, COLORS.coral, saving, '');
-  text(ctx, saving ? `BALL SAVE ${Math.ceil(r.ballSave)}s` : 'BALL SAVE', x + 44, row + 55, 13, saving ? '#ffd7dc' : 'rgba(255,190,200,0.45)');
-  lamp(ctx, x + 160, row + 50, 8, COLORS.violet, r.multiball, '');
-  text(ctx, r.multiball ? 'STORM MULTIBALL' : 'STORM READY', x + 174, row + 55, 13, r.multiball ? '#e2d4ff' : 'rgba(210,190,255,0.45)');
+  lamp(ctx, x + 26, row + 46, 7, COLORS.coral, saving, '');
+  text(ctx, saving ? `BALL SAVE ${Math.ceil(r.ballSave)}s` : 'BALL SAVE', x + 38, row + 51, 12, saving ? '#ffd7dc' : 'rgba(255,190,200,0.45)');
+  lamp(ctx, x + 150, row + 46, 7, COLORS.violet, r.multiball, '');
+  text(ctx, r.multiball ? 'STORM MULTIBALL' : 'STORM READY', x + 162, row + 51, 12, r.multiball ? '#e2d4ff' : 'rgba(210,190,255,0.45)');
   const warnings = r.tiltWarnings ?? 0;
-  text(ctx, 'TILT', x + 22, row + 82, 12, 'rgba(200,220,255,0.7)');
-  for (let i = 0; i < 3; i += 1) lamp(ctx, x + 66 + i * 20, row + 78, 7, COLORS.coral, warnings > i, '');
-  text(ctx, r.tilted ? 'TILT!' : warnings > 0 ? 'CAREFUL' : 'NUDGE X · C · V', x + 136, row + 83, 12, r.tilted ? COLORS.coral : 'rgba(200,220,255,0.6)', 'left', 'normal');
+  text(ctx, 'TILT', x + 18, row + 76, 11, 'rgba(200,220,255,0.7)');
+  for (let k = 0; k < 3; k += 1) lamp(ctx, x + 58 + k * 18, row + 72, 6, COLORS.coral, warnings > k, '');
+  text(ctx, r.tilted ? 'TILT!' : warnings > 0 ? 'CAREFUL' : 'NUDGE X · C · V', x + 118, row + 77, 11, r.tilted ? COLORS.coral : 'rgba(200,220,255,0.6)', 'left', 'normal');
 
-  // the Harbor Log
-  let m = y + 334;
+  // the Harbor Log: every goal and its lights
+  let m = y + 312;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
-  ctx.fillRect(x + 18, m - 18, w - 36, 1);
-  text(ctx, 'HARBOR LOG', x + 20, m, 15, COLORS.gold);
-  text(ctx, 'light it all, then ride the storm', x + 136, m, 12, 'rgba(200,220,255,0.6)', 'left', 'normal');
-  m += 24;
-  missionRow(ctx, x + 20, m, 'TIDE LANES', ['T', 'I', 'D', 'E'], r.lanes, COLORS.aurora, `→ BONUS ${Math.min(RULES.maxBonusX, r.bonusX + 1)}X`);
-  m += 44;
-  missionRow(ctx, x + 20, m, 'LAMP TARGETS', ['L', 'A', 'M', 'P'], r.targetsDown, COLORS.gold, r.lockLit ? 'LOCK IS LIT' : '→ LIGHT LOCK');
-  m += 44;
-  missionRow(ctx, x + 20, m, 'LANTERNS LOCKED', ['1', '2'], [r.locked >= 1 || r.multiball, r.locked >= 2 || r.multiball], COLORS.gold, '→ STORM MULTIBALL');
-  m += 44;
+  ctx.fillRect(x + 16, m - 18, w - 32, 1);
+  text(ctx, 'HARBOR LOG', x + 18, m, 14, COLORS.gold);
+  m += 20;
+  missionRow(ctx, x + 18, m, 'TIDE LANES', ['T', 'I', 'D', 'E'], r.lanes, COLORS.aurora, `→ BONUS ${Math.min(RULES.maxBonusX, r.bonusX + 1)}X`);
+  m += 40;
+  missionRow(ctx, x + 18, m, 'LAMP TARGETS', ['L', 'A', 'M', 'P'], r.targetsDown, COLORS.gold, r.lockLit ? 'LOCK IS LIT' : '→ LIGHT LOCK');
+  m += 40;
+  missionRow(ctx, x + 18, m, 'LANTERNS', ['1', '2'], [r.locked >= 1 || r.multiball, r.locked >= 2 || r.multiball], COLORS.gold, '→ STORM MULTIBALL');
+  m += 40;
   const jp = [r.multiball && r.jackpotRamp === 'beacon', r.multiball && r.jackpotRamp === 'whale'];
-  missionRow(ctx, x + 20, m, 'JACKPOTS (IN MULTIBALL)', ['B', 'W'], jp, COLORS.aurora, r.superLit ? 'SUPER IS LIT' : '2 LIGHT SUPER 1,000,000');
-  m += 44;
+  missionRow(ctx, x + 18, m, 'JACKPOTS', ['B', 'W'], jp, COLORS.aurora, r.superLit ? 'SUPER IS LIT' : 'TWO LIGHT SUPER 1M');
+  m += 40;
+  const active = r.mission ? r.mission.index : -1;
+  const lit = MISSIONS.map((mm, k) => r.missionsDone[k] || (active === k && blink));
+  const missionNote = r.aurora > 0 ? 'AURORA IS ON' : r.missionsDone.every(Boolean) ? 'AURORA LIT: ORBIT' : status ? status.title : 'ORBIT STARTS NEXT';
+  missionRow(ctx, x + 18, m, 'HARBOR MISSIONS', MISSIONS.map((mm) => mm.letter), lit, COLORS.violet, missionNote);
+  m += 40;
   const rampsToEb = Math.max(0, RULES.extraBallAtRamps - r.gameTally.ramps);
-  missionRow(ctx, x + 20, m, 'EXTRA BALL  ·  KICKBACK', ['EB', 'KB'], [r.extraBallLit, !!r.kickbackLit], COLORS.coral, r.extraBallLit ? 'SHOOT THE ORBIT' : r.extraBallGiven ? 'EB COLLECTED' : `EB IN ${rampsToEb} RAMPS`);
+  missionRow(ctx, x + 18, m, 'EXTRA BALL · KICKBACK', ['EB', 'KB'], [r.extraBallLit, !!r.kickbackLit], COLORS.coral, r.extraBallLit ? 'SHOOT THE ORBIT' : r.extraBallGiven ? 'EB COLLECTED' : `EB IN ${rampsToEb} RAMPS`);
 
   // the score to beat
-  m += 64;
+  m += 60;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
-  ctx.fillRect(x + 18, m - 20, w - 36, 1);
-  text(ctx, 'HIGH SCORES', x + 20, m, 15, COLORS.gold);
-  game.highScores.slice(0, 3).forEach((entry, i) => {
-    const mine = game.lastRank === i && game.mode === 'over';
-    text(ctx, `${i + 1}. ${entry.name}`, x + 20, m + 22 + i * 19, 13, mine ? COLORS.aurora : 'rgba(230,240,255,0.85)', 'left', mine ? 'bold' : 'normal');
-    text(ctx, fmt(entry.score), x + w - 20, m + 22 + i * 19, 13, mine ? COLORS.aurora : COLORS.ink, 'right');
+  ctx.fillRect(x + 16, m - 18, w - 32, 1);
+  text(ctx, 'HIGH SCORES', x + 18, m, 14, COLORS.gold);
+  game.highScores.slice(0, 3).forEach((entry, k) => {
+    const mine = game.lastRank === k && game.mode === 'over';
+    text(ctx, `${k + 1}. ${entry.name}`, x + 18, m + 20 + k * 18, 12, mine ? COLORS.aurora : 'rgba(230,240,255,0.85)', 'left', mine ? 'bold' : 'normal');
+    text(ctx, fmt(entry.score), x + w - 18, m + 20 + k * 18, 12, mine ? COLORS.aurora : COLORS.ink, 'right');
   });
 
   // controls
-  m += 92;
+  m += 84;
   ctx.fillStyle = 'rgba(160,190,240,0.18)';
-  ctx.fillRect(x + 18, m - 20, w - 36, 1);
+  ctx.fillRect(x + 16, m - 16, w - 32, 1);
   const keys = [
     ['Z / ← / LEFT CLICK', 'LEFT FLIPPER'],
     ['/ / → / RIGHT CLICK', 'RIGHT FLIPPER'],
     ['HOLD SPACE, LET GO', 'PLUNGER'],
-    ['X · C · V   P   M', 'NUDGE · PAUSE · SOUND'],
+    ['X C V · P · M', 'NUDGE · PAUSE · SOUND'],
   ];
-  keys.forEach(([k, what], i) => {
-    text(ctx, k, x + 20, m + i * 19, 12, COLORS.ink);
-    text(ctx, what, x + w - 20, m + i * 19, 11, 'rgba(200,220,255,0.7)', 'right', 'normal');
+  keys.forEach(([k, what], n) => {
+    text(ctx, k, x + 18, m + n * 17, 11, COLORS.ink);
+    text(ctx, what, x + w - 18, m + n * 17, 10, 'rgba(200,220,255,0.7)', 'right', 'normal');
   });
 }
 

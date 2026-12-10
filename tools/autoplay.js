@@ -39,6 +39,8 @@ async (page) => {
       popups: r.popups.length,
       callout: r.callouts[0]?.title ?? '',
       ramps: r.gameTally.ramps,
+      mission: r.mission ? r.mission.id : r.aurora > 0 ? 'aurora' : null,
+      missionsDone: r.missionsDone.filter(Boolean).length,
       balls: g.balls.filter((b) => b.live).map((b) => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, ride: b.ride ? b.ride.ramp.id : null, s: b.ride ? b.ride.s : 0 })),
       waiting: g.balls.some((b) => b.live && !b.ride && b.x > 494 && b.y > 900 && Math.abs(b.vy) < 60),
     };
@@ -46,6 +48,10 @@ async (page) => {
   /** Which shot to take from a cradle on this side. */
   function chooseShot(side, s) {
     turn += 1;
+    // a running mission names its shot: the bot plays for it, as a player would
+    if (s.mission === 'gale' && side === 'left') return 'lanes';
+    if (s.mission === 'song' && side === 'right') return 'orbit';
+    if (!s.mission && !s.multiball && side === 'right' && turn % 2 === 0) return 'orbit';
     if (side === 'left') {
       if (s.multiball || s.lockLit || s.combo > 0) return 'whale';
       if (s.targetsDown < 4 && turn % 3 !== 0) return 'targetsLeft';

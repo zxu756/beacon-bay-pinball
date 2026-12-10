@@ -1,6 +1,6 @@
 [
   { "name": "1-jackpot.jpg", "when": "s.multiball && s.callout.includes('JACKPOT') && s.balls.length >= 3", "about": "the cover: a jackpot on the Whale ramp in Storm Multiball, three balls in play" },
-  { "name": "2-ramp-combo.jpg", "when": "s.combo >= 3 && s.balls.some(b => b.ride && b.s > 120 && b.s < 330)", "about": "a ball riding a ramp during a combo" },
-  { "name": "3-storm-multiball.jpg", "when": "s.multiball && s.callout === 'STORM MULTIBALL'", "about": "Storm Multiball starting: two balls launched, jackpots lit" },
+  { "name": "2-fog-bank-ramp.jpg", "when": "s.mission && s.mission !== 'aurora' && s.balls.some(b => b.ride && b.s > 120 && b.s < 320)", "about": "the Fog Bank mission: a ball riding the Beacon ramp to collect the hurry-up" },
+  { "name": "3-storm-multiball.jpg", "when": "s.multiball && s.callout === 'STORM MULTIBALL'", "delay": 250, "about": "Storm Multiball starting: two balls launched, jackpots lit" },
   { "name": "4-game-over.jpg", "when": "s.mode === 'over'", "about": "game over after a casual game (autoplay cradle: false): the score and how far short of the record it fell" }
 ]

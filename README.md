@@ -46,6 +46,8 @@ ball on the table but swings the tilt bob: two warnings, and the third nudge too
 | Skill shot | 100,000 | plunge into the flashing top lane |
 | Spinner | 200 a spin | 15 spins relight the kickback |
 | Kickback | | starts lit; fires a ball back out of the left outlane once |
+| Harbor Missions | 250,000 to 400,000 each | the Gull orbit starts them in turn: Fog Bank (a hurry-up collected at a ramp), Night Ferry (alternate the ramps), Whale Song (three orbits), Gale Warning (10 bumper hits) |
+| AURORA | 100,000 a shot, 2,000,000 at the end | the wizard mode, lit at the orbit once all four missions are done |
 | Storm Multiball | jackpot 200,000 and growing | three balls; the jackpot alternates between the ramps and grows with every bumper; two jackpots light a 1,000,000 Super Jackpot |
 
 Ramps and the orbit made within four seconds of each other chain a combo, up to 5X. The bonus
@@ -63,14 +65,16 @@ Every ball has an 8 second ball save from its launch. High scores stay in the br
 | `physics.js` | ball motion in 1/480 s sub-steps; rails, bumpers, slingshots, targets, flippers, switches |
 | `flippers.js` | flipper swing: snaps up in about 30 ms |
 | `ramps.js` | rides a ball up a ramp and drops it into an inlane |
-| `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus |
+| `rules.js` | scoring, lanes, targets, locks, multiball, jackpots, combos, bonus, kickback, tilt |
+| `missions.js` | the four Harbor Missions and the AURORA wizard mode |
 | `game.js` | the flow of a game: plunge, play, nudge and tilt, kickback, drain, ball save, bonus count, game over |
 | `render-table.js` | the playfield art, labels and lights, drawn flat in table units |
 | `camera.js` | lays the flat playfield onto the screen in perspective, as seen standing at the cabinet |
 | `render-cabinet.js` | the side rails, the poster, the score display, the Harbor Log rule card, the overlays |
 | `input.js`, `audio.js`, `highscores.js`, `main.js` | keyboard and mouse, synthesised sound, the score table, the loop |
 
-`tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;
+`tools/judge-view.py` builds an approximation of the judge's view of a dossier (the contact sheet
+and a short outline) for local mock judging. `tools/shot-lab.mjs` runs the game code in Node and maps which flipper timing makes which shot;
 `tools/trap-finder.mjs` drops balls across the whole table to prove none can get stuck.
 
 ## Screenshots

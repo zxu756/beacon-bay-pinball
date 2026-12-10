@@ -24,7 +24,7 @@ function fitCanvas() {
 function paint() {
   const s = Number(canvas.dataset.scale);
   ctx.setTransform(s, 0, 0, s, 0, 0);
-  drawCabinetBackground(ctx);
+  drawCabinetBackground(ctx, game);
   drawTable(camera.ctx, game);
   // a nudge shakes the whole table for a moment
   const k = game.shake.time > 0 ? game.shake.time / 0.12 : 0;
